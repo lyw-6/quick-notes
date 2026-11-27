@@ -1,8 +1,27 @@
-feat: 模式/主题切换搬进抽屉（长条分段控件）+ 步骤徽标移左改点击切换 + 按下反馈 + 提示上主题色
+feat: 顶部去拥挤（分组收进下拉）+ 标签减重收窄 + 预览态浮钮 + 壁纸亮度分档
 
-1. 模式/主题切换进抽屉：iOS segmented 长条形态（视图 2 段 / 主题 4 段并排点选），顶栏模式胶囊与主题钮移除；视图切换后抽屉自动关闭，主题切换保持打开方便连续试
-2. 步骤徽标移到顶栏左组（便签文档里在文档名右边），长按气泡废弃 → 点击在「步骤 N/M」与「字数统计」间切换，字数档随输入实时刷新；键盘可达（role=button+tabindex）
-3. 顶栏按钮按下瞬间出现主题色圆背景（--press-bg 四主题各自定义 + 壁纸白），松手消失
-4. 提示类元素上主题色（用户要求不清一色黑白灰）：步骤/字数徽标主色淡染+主色字、toast 主色淡染+主色描边、「已保存」主色字、抽屉选中段主色淡染；dark 下字色用 --p-h 保对比
-- 测试：删 wctip/wctip_pin（气泡已废）与 pillD（胶囊已移走），新建 drawer_seg 55 断言 + wcclick 8 断言；共享助手 lib_ui.cjs（setView/toggleView/setTheme）；nvtop/pinfix/reg_d/wallglass/accent_n/preview 旧断言按新行为迁移
-- 17 套回归全绿
+一、顶部改版（方案 B：三层变两层）
+1. 删除整条分组筛选 chips，标签行左侧改为「全部 ▾」按钮，点开原地弹下拉（fixed 贴按钮，顶部/竖排侧栏/底部三档通用，屏底自动上翻）；「整理分组」进菜单底部
+2. 便签列表的分组 chips 同套收口到同一个下拉（两模式共用 #grpMenu），底部是「新建分组」
+3. 正文起始位置从 126px 上移到 ~72px；圆角统一 12px 体系、层距统一 8px 网格、步骤徽标 4→6px 且与 ☰ 间距归到 8px
+
+二、标签减重（用户两次反馈「过大 / 怪怪的」）
+4. 标签与分组按钮统一 36px 高（原 44 vs 36 不齐）；边框 1.5px→1px + 边框色 55% 淡化、去选中阴影、字重 700→600
+5. 标签内 ×/图钉同宽 28（原 28/30），去不对称 margin 改 gap:4px，三段间距匀；图标固定 13/14px（原来 .ic 默认 22px 会把 × 画成大叉）
+6. hover 底块从「画在 34px 热区盒上」改为 22x22 伪元素居中，盒子底色透明；hover 色改 color-mix(currentColor 12%) 跟随主题（原来写死黑 8%，dark 下看不见）
+
+三、预览态与图标
+7. 预览态纸面右下新增浮动「更多」按钮（#prevMoreBtn），打开与工具栏相同的更多面板；展开时工具栏临时显形；展开态浮钮隐藏（一动作一入口）
+8. #i-more 图形原本是 circle+十字 = 圆圈加号，被读成「新增」→ 改为水平三点 cx 4.8/12/19.2 r 2.4，工具栏与浮钮两处一并修正；浮钮图标 20→22px
+
+四、壁纸亮度分档
+9. applyBackground 用 canvas/渐变色标算壁纸平均亮度（阈值 0.5）：暗壁纸加 body.bg-dark-wall 恢复白玻璃 + 深图标（含主题钮），亮壁纸保持透明
+
+五、Bug 修复（用户实测反馈）
+10. 分组筛选下点「+」新标签看不见（newDoc 未带 group 被 groupHit 滤掉，而 activeId 已切过去 → 看着像「标签被自动关闭」）：新文档带上当前筛选分组
+11. 连点「+」只在文档1/2 间跳、永远建不出文档3：① edExitEdit 不再丢弃空新建（noDiscard）② newDoc 复用「刚新建未写内容」那条，不换 id ③ 丢弃落点改为界面顺序 + 补 saveDocs 落盘
+
+六、测试
+12. 新增 _verify_grpdd 99（下拉/预览浮钮/热区/底块/图标/壁纸分档）、_verify_newdoc 17（新建全流程）
+13. 迁移 verify_tabgroups 81→88（下拉版 + J 段新建）、verify_nvaudit 243 / verify_nvtop 144 / _verify_new 30 / _verify_hover3 129 的 chip 引用
+14. 20 套回归全绿：newdoc 17 / grpdd 99 / tabgroups 88 / hover3 129 / dr 43 / vt2 45 / tabpos 34 / nvnew 10 / new 30 / nvtop 144 / nvaudit 243 / wcclick 8 / drawer_seg 55 / pinfix 31 / reg_d 42 / accent_n 87 / wallglass 31 / binmul 29 / tabctx 33 / preview 96

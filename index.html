@@ -266,7 +266,7 @@ header {
   display:flex;
   justify-content:space-between;
   align-items:center;
-  padding:0 2px 6px;
+  padding:0 2px 8px;
   flex-shrink:0;
   gap:4px;
   flex-wrap:nowrap;
@@ -289,7 +289,9 @@ header .meta { font-size:.65rem; color:var(--s); display:flex; gap:4px; align-it
   color:var(--s);
   background:var(--tool-h);
   padding:0 5px;
-  border-radius:4px;
+  /* 圆角并入 12px 体系（2026-11-27）：4px 孤立值 → 6px（18px 高小元件的嵌套档；
+     给 12px 会被 clamp 成胶囊，与「小型方形卡片」偏好冲突） */
+  border-radius:6px;
   height:18px;
   display:inline-flex;
   align-items:center;
@@ -470,17 +472,23 @@ body.bg-custom header .meta {
 }
 .doc-tabs::-webkit-scrollbar { display:none; }
 .doc-tab {
-  padding:4px 10px;
-  border-radius:8px;
+  /* 高度统一 36px（2026-11-27 二次收）：24 icon + 5×2 padding + 1×2 border = 36，
+     与「分组 ▾」按钮同高。上一版把图钉/× 撑到 36px 做热区，标签被顶到 44px，
+     比分组按钮高出 8px、也比桌面档还高 —— 用户反馈「过大了」。 */
+  padding:5px 14px;
+  border-radius:12px;
   background:var(--card);
-  border:1.5px solid var(--border);
+  /* 减重（2026-11-27）：1.5px→1px + 边框色 55% 淡化，去掉四重强调里的边框重量；
+     选中态只靠底色微染 + 字重区分。
+     ⚠️ 别写 0.5px —— Chromium 把 border-width 吸附到整像素（0.5px 的计算值就是 1px，实测无效）。 */
+  border:1px solid color-mix(in srgb, var(--border) 55%, transparent);
   font-size:.78rem;
   cursor:pointer;
   white-space:nowrap;
   transition:all .15s;
   display:flex;
   align-items:center;
-  gap:3px;
+  gap:4px;
   color:var(--t);
   flex-shrink:0;
   user-select:none;
@@ -498,12 +506,11 @@ body.bg-custom header .meta {
   background:color-mix(in srgb, var(--p) 8%, var(--card));
   color:var(--t);
   border-color:color-mix(in srgb, var(--p) 45%, transparent);
-  font-weight:700;
+  /* 减重：字重 700→600、去掉投影（原「白底+边框+阴影+700」四重强调比正文还抢眼） */
+  font-weight:600;
   opacity:1;
-  box-shadow:0 1px 3px rgba(0,0,0,.08);
 }
 .doc-tab .x {
-  margin-left:2px;
   font-size:.85rem;
   line-height:1;
   width:24px;
@@ -511,16 +518,18 @@ body.bg-custom header .meta {
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  border-radius:6px;
+  border-radius:8px;
   flex-shrink:0;
   transition:all .15s;
 }
+/* ⚠️ 图标必须显式定尺寸：.ic 默认 22px，盒子多宽它就画多大 —— 移动端热区盒一撑到 36px，
+   × 就跟着变成 22px 的大叉，比 12px 的标签字大一圈，整颗标签显得又肥又糙。 */
+.doc-tab .x .ic { width:14px; height:14px; }
 .doc-tab .pin {
   font-size:.72rem;
   line-height:1;
   cursor:pointer;
-  padding:4px;
-  margin:-2px -2px -2px 2px;
+  padding:0;
   min-width:24px;
   min-height:24px;
   display:inline-flex;
@@ -530,15 +539,32 @@ body.bg-custom header .meta {
   visibility:visible;
   transition:opacity .15s, background .15s;
   user-select:none;
-  border-radius:6px;
+  border-radius:8px;
 }
+.doc-tab .pin .ic { width:14px; height:14px; }
 .doc-tab .pin.on,
 .doc-tab:hover .pin { opacity:1; visibility:visible; }
-.doc-tab .pin:hover { background:rgba(0,0,0,.08); }
+/* 按下/悬停的可见底块单独用伪元素画（2026-11-28 用户反馈「置顶和关闭按钮大小位置不合理」）：
+   pin/× 的盒子本身为了触控热区撑到 34px 高（移动端占满标签），若把底色直接画在盒子上，
+   hover 时就是一块顶满标签高度的方片，比 13px 的图标大一大圈。
+   现在盒子只管热区，可见底块 22×22 居中 —— 上下各留 6px，比图标大一圈但仍在内侧有呼吸。
+   ⚠️ 伪元素必须完全落在盒内（.doc-tabs 是 overflow:auto，超出的伪元素会被裁）。 */
+.doc-tab .pin, .doc-tab .x { position:relative; }
+.doc-tab .pin::after,
+.doc-tab .x::after {
+  content:''; position:absolute; left:50%; top:50%;
+  width:22px; height:22px; margin:-11px 0 0 -11px;
+  border-radius:7px; background:transparent;
+  transition:background .15s; pointer-events:none;
+}
+/* 底块用 currentColor 混色而不是写死 rgba(0,0,0,.08)：
+   深色主题下黑色 8% 叠在深底上等于看不见，而 currentColor 会跟着主题字色走（亮底压深、暗底提亮）。 */
+.doc-tab .pin:hover::after { background:color-mix(in srgb, currentColor 12%, transparent); }
 .doc-tab.active .pin { color:var(--p); }
-.doc-tab.active .pin:hover { background:color-mix(in srgb, var(--p) 16%, transparent); }
-.doc-tab.active .x:hover { background:rgba(255,255,255,.2); }
-.doc-tab:not(.active) .x:hover { background:var(--dd-h); }
+.doc-tab.active .pin:hover::after { background:color-mix(in srgb, var(--p) 16%, transparent); }
+/* 选中标签底色本来就是主色微染，原来叠 rgba(255,255,255,.2) 的白色几乎看不出来；改同款主色 16% */
+.doc-tab.active .x:hover::after { background:color-mix(in srgb, var(--p) 16%, transparent); }
+.doc-tab:not(.active) .x:hover::after { background:var(--dd-h); }
 .doc-tab[draggable="true"] { cursor:grab; }
 /* touch-action:none 会让整条标签栏无法横向滑动（标签铺满容器 ⇒ 永远滑不动）。
    改为 pan-x：允许横向滑动滚动标签栏，纵向仍交给页面；长按 400ms 后才进入拖拽换序（见 JS）。 */
@@ -1618,7 +1644,7 @@ body.fullscreen .size-input-popup { z-index:190 !important; }
   body > header, body > .tabs-row, body > .tpl-row { flex-shrink:0; }
   header h1 { font-size:1.4rem; }
   .theme-btn { width:32px; height:32px; font-size:1rem; }
-  .doc-tab { padding:6px 16px; font-size:.9rem; }
+  .doc-tab { font-size:.9rem; }
   .card { flex:1; min-height:0; padding:0; border-radius:0; box-shadow:none; background:transparent; overflow:hidden; }
   .tpl-row { margin-bottom:12px; padding-bottom:12px; }
   .dd-trigger { height:40px; font-size:.95rem; padding:0 40px 0 14px; }
@@ -2242,8 +2268,10 @@ body #mainToolbar.expanded .tool-group { border:none; border-radius:0; box-shado
    三角针断成两截（迭代台 lab_pin.cjs 实测）。15px 是它在描边/实心两种状态下都还读得出
    「斜插的钉子」的下限；标签行高 32、pin 列 26px，15px 放得下。 */
 .doc-tab .pin .ic { width:15px; height:15px; }
-/* 关闭钮改用 i-close 描边图标（原先是不受控的字母 x，粗体环境下糊成黑块） */
-.doc-tab .x .ic { width:11px; height:11px; stroke-width:2.1; }
+/* 关闭钮改用 i-close 描边图标（原先是不受控的字母 x，粗体环境下糊成黑块）。
+   ⚠️ 尺寸与移动端统一到 13px（2026-11-28）：原来桌面 11px、移动端 13px 是反的，
+   且 11px 与图钉 15px 并排时一高一矮。13px 下描边收到 1.9，避免糊成实心块。 */
+.doc-tab .x .ic { width:13px; height:13px; stroke-width:1.9; }
 /* ⚠️ 置顶图钉已换成「斜插经典款」（闭合轮廓，可 fill）—— 现在真正用上**实心**表达已置顶：
    上一款是三根直线（圆头+钉身+底座），fill 后只剩一个圆点，置顶与否只能靠 opacity 区分，
    状态一眼看不出。新款两条 path 都闭合，未置顶描边、已置顶 fill:currentColor + 同色细描边
@@ -2945,7 +2973,7 @@ header .right { margin-left:auto; }
    留白若留在 .doc-tabs 里，未来往这一行加任何东西都会因居中基准下移而对不齐） */
 .tabs-row {
   display:flex; align-items:center; gap:6px; flex-shrink:0; position:relative;
-  padding-bottom:6px;
+  padding-bottom:8px;
 }
 .tabs-row .doc-tabs { flex:1 1 auto; min-width:0; padding:0 2px; }
 
@@ -3208,10 +3236,15 @@ header .right { margin-left:auto; }
   .icon-btn { width:32px; height:32px; }
   .theme-btn { width:32px; height:32px; }
   .view-pill { height:32px; min-width:32px; padding:0 11px; }
-  .doc-tab { padding:3px 8px; font-size:.75rem; }
-  .doc-tab .pin { width:26px; height:26px; }
-  .doc-tab .x { width:24px; height:24px; }
-  .tabs-row { padding-bottom:4px; }
+  .doc-tab { padding:0 8px; font-size:.75rem; }
+  /* 热区与紧凑的平衡（2026-11-28 二次）：34px 盒 + 1px 边框 = 整颗标签 36px 高，
+     与「分组 ▾」按钮（36px）齐平。图钉/× 现在**同宽 28**、不再各带 margin ——
+     三个间距（文字→pin / pin→× / ×→右 padding）全部交给 flex gap 与 padding，4/4/8 匀称。
+     可见底块另有 22×22 伪元素（见基础规则），盒子只负责热区，不会出现顶满标签的方片。 */
+  .doc-tab .pin { width:28px; height:34px; min-width:0; min-height:0; margin:0; }
+  .doc-tab .x { width:28px; height:34px; margin:0; }
+  .doc-tab .pin .ic, .doc-tab .x .ic { width:13px; height:13px; }
+  .tabs-row { padding-bottom:8px; }
   .doc-new { width:28px; height:28px; font-size:1.05rem; }
   .doc-tabs { padding:0 2px 4px; }
   /* 「步骤 N/M」徽标（2026-10-12）：原先移动端整体隐藏，手机上完全看不到步骤。
@@ -3321,7 +3354,7 @@ body.vtabs:not(.notes-mode) .doc-tabs {
      侧栏右缘 == 工具栏左缘，overlapX=false），所以侧栏可以安全地一路撑到屏幕底。 */
   max-height:calc(100dvh - var(--vtabs-top, 64px) - var(--vtabs-bottom, 0px) - var(--vtabs-reserve, 30px));
 }
-body.vtabs:not(.notes-mode) .doc-tab { width:100%; border-radius:10px; touch-action:pan-y; }
+body.vtabs:not(.notes-mode) .doc-tab { width:100%; border-radius:12px; touch-action:pan-y; }
 body.vtabs:not(.notes-mode) .doc-tab .tab-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 /* 收起态：只留「显示序号」这个身份标识（Edge 收起态只显示 favicon）。
    ⚠️ 本来用标题首字，但文档多叫「文档1/2/3」→ 全是「文」没有区分度，改用顺序号。 */
@@ -3430,7 +3463,7 @@ body.vtabs:not(.notes-mode) .tabs-row.can-scroll #newDocBtn { margin-top:-4px; }
    行高回 32 → 面板长回来 → 鼠标又进入 …… 无限循环 = 「抽搐」。
    同时也正是「展开前后标签高度不一致」的根因。 */
 body.vtabs:not(.notes-mode) .doc-tab {
-  height:32px; padding:0 9px; min-height:32px;
+  height:36px; padding:0 9px; min-height:36px;
   display:flex; align-items:center;
 }
 /* ⚠️ 渐隐只在**真的能滚动**时启用（JS 打 .can-scroll）：
@@ -3793,7 +3826,7 @@ body.bg-custom .theme-btn:hover { background:rgba(255,255,255,.40); }
 /* ① 模式胶囊与主题钮都搬进抽屉（视图/主题各一组胶囊并排点选），顶栏只留功能钮 */
 #viewPill, .theme-wrap { display:none; }
 /* ② 步骤徽标现在在顶栏左组（☰ 之后）：尺寸与按钮协调，不吃弹性宽度 */
-.h-left .undo-stack-info { flex:none; margin:0 2px 0 8px; }
+.h-left .undo-stack-info { flex:none; margin:0 2px; }
 /* ③ 抽屉里的**长条分段控件**（圆角矩形槽 + 内嵌分段切换，不是各自独立的胶囊）
    视图 2 段 / 主题 4 段；选中段填卡片色 + 轻投影，未选中透明，靠槽底色区分。
    圆角与抽屉卡片族（文档行/分组行/添加按钮）统一 12px；内段按同心圆角取 12−3(padding)=9px。 */
@@ -3871,6 +3904,127 @@ body.notes-mode:not(.notes-list) #viewPill { display:none; }
 /* 便签【列表态】没有编辑器 → 步骤/字数徽标没有意义，隐藏。
    （它现在挂在顶栏左组 .h-left 里，不再被「.right .meta 整体隐藏」那条规则覆盖） */
 body.notes-mode.notes-list #undoStackInfo { display:none; }
+
+/* ===== 分组下拉（2026-11-27 方案 B）=====
+   旧 chip 条整行删除，收进标签行左侧的「分组 ▾」按钮；点开弹下拉，选完即收。
+   ⚠️ .tabs-row 三档（顶部横排 / vtabs 竖排侧栏 / btabs 底部）位置不同 → 下拉一律 fixed + JS 贴按钮，
+      不用 absolute（跟随 fixed 侧栏时 absolute 基准会漂）。
+   ⚠️ 便签模式复用同一个 #grpMenu（#229），开盖前重渲染，内容按当前模式走。 */
+.tab-group-btn {
+  display:inline-flex; align-items:center; gap:4px;
+  /* 36px：与 .doc-tab 同高（2026-11-27 对齐，原来 32px 比标签矮一截，看着像两个体系的控件） */
+  height:36px; padding:0 10px; flex:none;
+  border-radius:12px; border:1px solid var(--border);
+  background:var(--card); color:var(--s);
+  font-size:.8rem; font-weight:600; cursor:pointer;
+  white-space:nowrap; user-select:none; touch-action:manipulation;
+}
+.tab-group-btn:hover { background:var(--tool-h); color:var(--t); }
+.tab-group-btn .ic { width:15px; height:15px; flex:none; }
+.tab-group-btn .caret { width:12px; height:12px; opacity:.65; }
+.tab-group-btn .lbl { max-width:88px; overflow:hidden; text-overflow:ellipsis; }
+/* ⚠️ 只隐藏标签模式那个按钮：便签列表的 #nvGroupBtn 共用 .tab-group-btn 外观，不能一起藏 */
+body.notes-mode #tabGroupBtn { display:none !important; }
+/* 竖排侧栏：按钮做成一行普通条目，与标签同宽 */
+body.vtabs:not(.notes-mode) .tab-group-btn {
+  align-self:stretch; height:36px; margin:4px 6px 2px;
+}
+@media (max-width:767px) {
+  /* 触控热区：36px 已到位（与标签同高，不再单独放大） */
+  .tab-group-btn { height:36px; }
+  body.vtabs:not(.notes-mode) .tab-group-btn { height:36px; }
+}
+/* 下拉面板（fixed + JS 定位，与 .theme-dd 同套路；z-index 高于工具栏 100 / 抽屉 260 之外的常用层） */
+.grp-menu {
+  position:fixed; display:none;
+  min-width:172px; max-width:min(260px, calc(100vw - 16px));
+  padding:6px; border-radius:12px;
+  background:color-mix(in srgb, var(--card) 96%, white);
+  border:1px solid var(--border);
+  box-shadow:var(--shadow); z-index:210;
+}
+.grp-menu.open { display:block; }
+.grp-menu .gm-item {
+  display:flex; align-items:center; gap:8px; width:100%;
+  min-height:36px; padding:7px 10px;
+  border:none; border-radius:10px; background:transparent;
+  color:var(--t); font-size:.88rem; cursor:pointer; text-align:left;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.grp-menu .gm-item:hover { background:var(--tool-h); }
+.grp-menu .gm-item.on {
+  background:color-mix(in srgb, var(--p) 14%, var(--card));
+  font-weight:600;
+}
+.grp-menu .gm-item .cnt {
+  margin-left:auto; padding-left:12px; flex:none;
+  color:var(--s); font-size:.78rem; font-weight:500;
+}
+.grp-menu .gm-item.sort {
+  color:var(--s);
+  border-top:1px solid color-mix(in srgb, var(--t) 12%, transparent);
+  border-radius:0 0 10px 10px;
+}
+.grp-menu .gm-item.sort .ic { width:15px; height:15px; flex:none; }
+.grp-menu .gm-item.info { color:var(--s); font-size:.82rem; cursor:default; min-height:30px; }
+.grp-menu .gm-item.info:hover { background:transparent; }
+/* 文字颜色跟随主题（同 .theme-dd：dark 用浅字） */
+[data-theme="light"] .grp-menu .gm-item,
+[data-theme="frost"] .grp-menu .gm-item,
+[data-theme="green"] .grp-menu .gm-item { color:#1f2937; }
+[data-theme="dark"] .grp-menu .gm-item { color:#e2e8f0; }
+[data-theme="dark"] .grp-menu .gm-item.on { color:#fff; }
+/* frost：容器有玻璃底才模糊；行内条目透明底必须关 blur（否则渐变上糊出深色方斑） */
+[data-theme="frost"] .grp-menu {
+  background:rgba(255,255,255,.72);
+  backdrop-filter:blur(calc(var(--frost-blur, 14px) * 1.2)) saturate(180%);
+  -webkit-backdrop-filter:blur(calc(var(--frost-blur, 14px) * 1.2)) saturate(180%);
+}
+[data-theme="frost"] .grp-menu .gm-item {
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+/* ===== 预览态浮动「⋯」（2026-11-27 P1-4）=====
+   预览态收起工具栏 → #moreBtn 随之不可达，「更多」面板（导出/统计/阅读/背景…）全进不去。
+   纸面右下角给一个独立 ⋯，打开同一个 txMore；面板展开时让工具栏临时显形（expand-open 双保险），
+   收起后回到预览态隐藏。编辑态不显示（工具栏里已有 moreBtn，一个动作一个入口）。 */
+.prev-more {
+  display:none;
+  position:absolute; right:12px; z-index:70;
+  bottom:calc(12px + env(safe-area-inset-bottom, 0px));
+  width:40px; height:40px; border-radius:12px;
+  background:var(--tool); border:1px solid var(--border); color:var(--t);
+  align-items:center; justify-content:center; cursor:pointer;
+  box-shadow:0 4px 14px rgba(0,0,0,.12);
+}
+.prev-more .ic { width:22px; height:22px; }
+.prev-more:active { transform:scale(.94); background:var(--tool-h); }
+body.ed-preview:not(.notes-list) .prev-more { display:inline-flex; }
+/* 面板展开时工具栏/面板显形（压过 body.ed-preview 的收起规则）+ 浮动钮让位 */
+body.ed-preview.expand-open #mainToolbar {
+  transform:none; opacity:1; pointer-events:auto;
+}
+body.ed-preview.expand-open .prev-more { display:none; }
+/* ===== 壁纸亮度分档（2026-11-27 #232）=====
+   applyBackground 用 canvas/渐变色标算壁纸平均亮度，暗壁纸(<0.5)加 body.bg-dark-wall：
+   透明图标钮（☰/🔍/⋯/撤销/重做/返回/主题）恢复白玻璃 + #2b3245 图标，亮壁纸保持透明图标钮。
+   ⚠️ 不给白色 drop-shadow 光晕（浅色壁纸上会变成刺眼发光，曾被用户打回）。 */
+body.bg-custom.bg-dark-wall header .icon-btn,
+body.bg-custom.bg-dark-wall .theme-btn {
+  background:rgba(255,255,255,.66);
+  border:1px solid rgba(255,255,255,.85);
+  color:#2b3245;
+  box-shadow:0 1px 4px rgba(40,50,90,.13);
+  backdrop-filter:blur(10px) saturate(180%);
+  -webkit-backdrop-filter:blur(10px) saturate(180%);
+}
+body.bg-custom.bg-dark-wall header .icon-btn:hover,
+body.bg-custom.bg-dark-wall .theme-btn:hover {
+  background:rgba(255,255,255,.86);
+}
+body.bg-custom.bg-dark-wall header .icon-btn:active,
+body.bg-custom.bg-dark-wall .theme-btn:active {
+  background:rgba(255,255,255,.86);
+}
 </style>
 <script>
 (function(){
@@ -4087,7 +4241,13 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
     <symbol id="i-align-c" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="5" y1="17" x2="19" y2="17"/></symbol>
     <symbol id="i-align-r" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="7" y1="17" x2="20" y2="17"/></symbol>
     <symbol id="i-align-j" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></symbol>
-    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><line x1="12" y1="8.5" x2="12" y2="15.5"/><line x1="8.5" y1="12" x2="15.5" y2="12"/></symbol>
+    <!-- 「更多」= 水平三点（2026-11-28 用户反馈「右下角的加号不明所以」）：
+         原图形是 circle + 十字，渲染出来就是 ⊕（圆圈加号），在工具栏和预览态浮钮上
+         都被读成「新增」而非「更多」。改成三点。
+         ⚠️ 点位与粗细是对着整条工具栏比出来的：i-dots-h 的 5/12/19 + r1.7 在 22px 盒里
+         横向只占 58%、间距是点径的 1.8 倍，夹在粗描边图标中间显得又轻又散；
+         这里收紧到 4.8/12/19.2、r 2.4（跨 80%，间距/点径≈1.5），三点才成一块。 -->
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="4.8" cy="12" r="2.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><circle cx="19.2" cy="12" r="2.4" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-chev-l" viewBox="0 0 24 24"><polyline points="15 5 8 12 15 19"/></symbol>
     <symbol id="i-chev-r" viewBox="0 0 24 24"><polyline points="9 5 16 12 9 19"/></symbol>
     <symbol id="i-chev-down" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
@@ -4288,14 +4448,33 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
       <button class="nv-sb-ic danger" id="nvSelDel" type="button" title="删除"><svg class="ic"><use href="#i-trash"/></svg></button>
     </div>
   </div>
-  <div class="nv-groups" id="nvGroups"></div>
+  <!-- 分组 chips 收进「分组 ▾」下拉（2026-11-27，与标签模式同一套语言、共用 #grpMenu） -->
+  <div class="nv-groups" id="nvGroups">
+    <button class="tab-group-btn nv-group-btn" id="nvGroupBtn" type="button" title="按分组筛选便签">
+      <svg class="ic"><use href="#i-folder"/></svg><span class="lbl" id="nvGroupLbl">全部</span><svg class="ic caret"><use href="#i-chev-down"/></svg>
+    </button>
+  </div>
   <div class="nv-list" id="nvList"></div>
   <button class="nv-fab" id="nvFab" type="button" title="新建笔记"><svg class="ic"><use href="#i-plus"/></svg></button>
 </div>
-<!-- 标签栏：视图开关已移到顶栏，这里只放标签本身 -->
+<!-- 标签栏：视图开关已移到顶栏。分组筛选收进「分组 ▾」下拉（B 方案，三层变两层）。
+     按钮放 .tabs-row 里与标签同行：顶部/竖排/底部三档都跟着标签栏走，不额外占行。 -->
 <div class="tabs-row">
+  <button class="tab-group-btn" id="tabGroupBtn" type="button" title="按分组筛选标签">
+    <svg class="ic"><use href="#i-folder"/></svg><span class="lbl" id="tabGroupLbl">全部</span><svg class="ic caret"><use href="#i-chev-down"/></svg>
+  </button>
   <div class="doc-tabs" id="docTabs"></div>
   <button class="doc-new" id="newDocBtn" type="button" title="新建文档"><svg class="ic"><use href="#i-plus"/></svg><span>新建文档</span></button>
+</div>
+<!-- 分组下拉（标签 / 便签共用）：点「分组 ▾」原地弹出，选完即收 -->
+<div class="grp-menu" id="grpMenu"></div>
+<!-- 标签归类入口（手机端无右键，显式按钮列标签 → 复用 nvOpenMoveFor 弹层） -->
+<div class="more-overlay" id="tabSortOv">
+  <div class="more-panel" style="max-width:420px">
+    <div class="title">整理标签到分组</div>
+    <div class="link-actions nv-col" id="tabSortList"></div>
+    <div class="link-actions nv-col"><button id="tabSortCancel" type="button">取消</button></div>
+  </div>
 </div>
 <div class="card">
   <!-- 原模板行已移除：模板/阅读等入口移入底部「更多」面板 -->
@@ -4335,6 +4514,9 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
         </div>
       </div>
     </div>
+    <!-- 预览态浮动「⋯」（2026-11-27 P1-4）：预览态工具栏收起 → 「更多」面板不可达。
+         独立入口打开同一个 txMore 面板；编辑态工具栏自带 moreBtn，此钮自动隐藏。 -->
+    <button class="prev-more" id="prevMoreBtn" type="button" title="更多"><svg class="ic"><use href="#i-more"/></svg></button>
     <div class="toolbar" id="mainToolbar">
     <div class="tool-row">
       <button class="tarrow left" type="button" aria-label="向左滚动"><svg class="ic"><use href="#i-chev-l"/></svg></button>
@@ -4926,6 +5108,10 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
       templateUsage: templateUsage,
       history: loadJSON('gw_hist', []),
       bin: loadJSON('gw_bin', []),
+      // 2026-11-27：分组数据原先漏备份，换机恢复后便签/标签分组全丢。
+      groups: loadJSON('gw_groups', []),
+      notesGroup: localStorage.getItem('gw_notes_group') || '',
+      tabGroup: tabGroup,
       settings: {
         theme: localStorage.getItem('gw_theme') || 'light',
         baseSize: localStorage.getItem('gw_baseSize') || '16',
@@ -4962,6 +5148,10 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
         saveJSON('gw_template_usage', data.templateUsage || {});
         if (data.history) saveJSON('gw_hist', data.history);
         if (data.bin) saveJSON('gw_bin', data.bin);
+        // 分组数据 + 两模式的筛选状态（老备份没有这些字段 → 保持现状不清空）
+        if (data.groups) saveJSON('gw_groups', data.groups);
+        if (data.notesGroup !== undefined) localStorage.setItem('gw_notes_group', data.notesGroup);
+        if (data.tabGroup !== undefined) localStorage.setItem('gw_tab_group', data.tabGroup);
         const st = data.settings || {};
         if (st.theme) localStorage.setItem('gw_theme', st.theme);
         if (st.baseSize) localStorage.setItem('gw_baseSize', st.baseSize);
@@ -5299,7 +5489,7 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
     localStorage.setItem('gw_active', activeId);
   }
 
-  function saveCurrentDoc() {
+  function saveCurrentDoc(opts) {
     if (!activeId || !docs[activeId]) return;
     const ed = $('ed');
     if (!ed) return;
@@ -5307,22 +5497,92 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
     //    刚输入的字只在编辑器 DOM 里，docs[].html 还是旧的空串，
     //    顺序反了会把「已经写了内容」的新笔记误判成空白丢掉。
     docs[activeId].html = stripImgSrc(ed.innerHTML.replace(/\u200B/g, ''));
-    // ② 空的新建笔记：直接丢弃、不写盘（用户要求「没内容就不算新建」）。
-    //    丢完要把 activeId 让给还存在的某一条，否则编辑器停在一个已被删掉的 id 上。
-    if (nvPendingNew === activeId && nvDocIsBlank(docs[activeId])) {
+    // ② 空的新建笔记：丢弃、不写盘（用户要求「没内容就不算新建」）。
+    //    ⚠️ 2026-11-28：**退出编辑态（回预览）不算「离开」**，不能丢。传 noDiscard 的调用方
+    //       （edExitEdit）会跳过这段 —— 否则用户点「+」建好文档、随手点一下空白，
+    //       整条标签就消失并跳到别的文档（实报「回到文档1 / 又跳回文档2」）。
+    //       真正切到另一条 / 回列表时才丢（这些调用方不传 noDiscard）。
+    const noDiscard = !!(opts && opts.noDiscard);
+    if (!noDiscard && nvPendingNew === activeId && nvDocIsBlank(docs[activeId])) {
       nvDiscardPendingIfBlank();
-      const rest = Object.keys(docs);
-      activeId = rest.length ? rest[0] : '';
+      // 落点取**界面顺序**第一条（置顶优先 + ts 倒序），别用 Object.keys 的插入顺序：
+      // 键顺序和列表里的位置无关，会跳到看起来"没道理"的那条（曾固定跳到第一条插入的 d1）。
+      const order = Object.keys(docs).sort(function(a, b) {
+        const pa = docs[a].pinned ? 1 : 0, pb = docs[b].pinned ? 1 : 0;
+        if (pa !== pb) return pb - pa;
+        return (docs[b].ts || 0) - (docs[a].ts || 0);
+      });
+      activeId = order.length ? order[0] : '';
       ed.innerHTML = activeId ? (docs[activeId].html || '<p><br></p>') : '<p><br></p>';
       updatePlaceholder();
       if (typeof renderTabs === 'function') renderTabs();
       if (edPreview) updateEdMeta();
+      saveDocs();          // activeId 变了必须落盘，否则刷新后仍指向已删除的 id
       return;
     }
+    // 已经写过内容 → 这条不再是「待定空新建」，清掉标记（否则标记会一直悬着）
+    if (nvPendingNew === activeId && !nvDocIsBlank(docs[activeId])) nvPendingNew = '';
     docs[activeId].ts = Date.now();
     saveDocs();
     // 预览态下保存 = 时间戳变化，meta 行跟着刷新（编辑态 meta 隐藏，无需刷）
     if (edPreview) updateEdMeta();
+  }
+
+  // 标签栏分组下拉（2026-11-27 方案 B）：chip 条整行删除，收进「分组 ▾」按钮。
+  // 菜单内容写进共享的 #grpMenu（便签模式 #229 复用同一容器，开盖前按模式重渲染）；
+  // 按钮上只显示当前组名。计数跟着搜索走（搜「周报」时「全部」不该还显示总数）。
+  // 分组名来自便签的 gw_groups；「整理」是显式归类入口（手机端无右键），放菜单底部。
+  function renderTabGroups() {
+    const menu = $('grpMenu');
+    const lbl = $('tabGroupLbl');
+    if (lbl) lbl.textContent = tabGroup || '全部';
+    if (!menu) return;
+    const q = String(typeof nvQuery === 'string' ? nvQuery : '').trim().toLowerCase();
+    const counts = {};
+    Object.keys(docs).forEach(function(id) {
+      if (q && ((docs[id].title || '') + ' ' + nvText(docs[id].html)).toLowerCase().indexOf(q) < 0) return;
+      const g = docs[id].group || '';
+      counts[g] = (counts[g] || 0) + 1;
+    });
+    let h = '';
+    if (q) {
+      let total = 0;
+      Object.keys(counts).forEach(function(k) { total += counts[k]; });
+      h += '<div class="gm-item info">命中 ' + total + '</div>';
+    } else {
+      h += '<button class="gm-item' + (tabGroup === '' ? ' on' : '') + '" data-tg="" type="button">全部<span class="cnt">' + Object.keys(docs).length + '</span></button>';
+    }
+    nvGroups.forEach(function(g) {
+      const n = counts[g] || 0;
+      if (q && !n) return;
+      h += '<button class="gm-item' + (tabGroup === g ? ' on' : '') + '" data-tg="' + escapeHtml(g) + '" type="button">' +
+        escapeHtml(g) + '<span class="cnt">' + n + '</span></button>';
+    });
+    h += '<button class="gm-item sort" id="tabSortBtn" type="button" title="整理标签到分组">' +
+      '<svg class="ic"><use href="#i-folder"/></svg>整理分组</button>';
+    menu.innerHTML = h;
+  }
+
+  // 切换标签分组：筛掉当前标签时自动切到组内第一个（与便签 chip 同一直觉）。
+  // ⚠️ 切 activeId 必须同步编辑器内容 —— 这里只改状态+通知，真正的加载沿用 switchDoc。
+  function switchTabGroup(g) {
+    if (tabGroup === g) return;
+    const q = String(typeof nvQuery === 'string' ? nvQuery : '').trim().toLowerCase();
+    const hit = function(id) {
+      if (g && (docs[id].group || '') !== g) return false;
+      return !q || ((docs[id].title || '') + ' ' + nvText(docs[id].html)).toLowerCase().indexOf(q) >= 0;
+    };
+    const ids = Object.keys(docs).filter(hit);
+    tabGroup = g;
+    localStorage.setItem('gw_tab_group', g);
+    if (ids.length && ids.indexOf(activeId) < 0) {
+      // 组内第一个（置顶优先，与 renderTabs 顺序一致）
+      ids.sort(function(a, b) { return (docs[b].pinned ? 1 : 0) - (docs[a].pinned ? 1 : 0); });
+      if (typeof switchDoc === 'function') switchDoc(ids[0], { preview: true });
+      else { activeId = ids[0]; }
+    }
+    renderTabGroups();
+    renderTabs();
   }
 
   function renderTabs() {
@@ -5335,8 +5595,12 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
     // 无匹配时留一个占位提示，避免标签栏整条空白、用户以为搜索坏了。
     const qTab = String(typeof nvQuery === 'string' ? nvQuery : '').trim().toLowerCase();
     const tabHit = id => !qTab || ((docs[id].title || '') + ' ' + nvText(docs[id].html)).toLowerCase().indexOf(qTab) >= 0;
+    // 标签栏分组筛选（2026-11-27）：复用 docs[id].group，与便签同一份数据。
+    // 筛选与搜索叠加（都要满足），置顶排序仍在过滤后的集合里做。
+    const groupHit = id => !tabGroup || (docs[id].group || '') === tabGroup;
     // 置顶文档排前，其余保持原顺序（稳定排序）
-    const ids = Object.keys(docs).filter(tabHit).sort((a, b) => (docs[b].pinned ? 1 : 0) - (docs[a].pinned ? 1 : 0));
+    const ids = Object.keys(docs).filter(function(id) { return tabHit(id) && groupHit(id); })
+      .sort((a, b) => (docs[b].pinned ? 1 : 0) - (docs[a].pinned ? 1 : 0));
     for (const id of ids) {
       const doc = docs[id];
       const active = id === activeId ? ' active' : '';
@@ -5504,9 +5768,23 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
   }
 
   function newDoc() {
+    // 当前就是「刚新建、还没写内容」的那条 → 直接复用，不丢弃也不接新 id。
+    // ⚠️ 2026-11-28 实报「连点 + 只会在文档1/文档2 之间跳，永远建不出文档3」：
+    //    点 + 的 mousedown 先经 edExitEdit → saveCurrentDoc 丢掉空新建（activeId 被改到别条），
+    //    click 再建新 id；而标题按 docs 数量算，又是「文档3」→ 标签一直换 id、编号却不变。
+    if (nvPendingNew && nvPendingNew === activeId && docs[activeId] && nvDocIsBlank(docs[activeId])) {
+      switchDoc(activeId, { edit: true });
+      return;
+    }
     saveCurrentDoc();
     const id = 'd' + docCounter++;
-    docs[id] = { title: nextDocTitle(), html: '', ts: Date.now(), pinned: false };
+    // ⚠️ 新文档必须落在**当前筛选的分组**里（2026-11-28 用户实报「点 + 标签被自动关掉」）。
+    //    根因：新建的 group 是空，而 renderTabs 的 groupHit 会按 tabGroup 过滤 ——
+    //    新标签被过滤掉看不见，但 activeId 已经切到它 → 唯一可见的标签失去 active 高亮、
+    //    正文变空白，看起来就是「刚点的那个标签被关掉了」。
+    //    便签模式同一套 docs 池，用 nvGroup 做筛选，同理。
+    const curGrp = nvIsNotes() ? (nvGroup || '') : (tabGroup || '');
+    docs[id] = { title: nextDocTitle(), html: '', ts: Date.now(), pinned: false, group: curGrp };
     undoStacks[id] = [''];
     redoStacks[id] = [];
     nvPendingNew = id;                 // 标记：这条是「刚新建、还没内容」
@@ -5594,7 +5872,9 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
   function edExitEdit() {
     if (edPreview) return;
     if (document.body.classList.contains('notes-list')) return;
-    saveCurrentDoc();
+    // 回预览态只是「停止编辑」，不等于「离开这条」→ 空新建不能在这里丢
+    // （否则点 + 建好文档后随手点一下空白，标签就消失并跳到别的文档）
+    saveCurrentDoc({ noDiscard: true });
     edSetPreview(true);
   }
 
@@ -5754,6 +6034,7 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
       item('ctx-right', '关闭右侧标签页', '#i-chev-r', { dis: nRight <= 0 });
       sep();
       item('ctx-pin', docs[docId].pinned ? '取消置顶' : '置顶标签页', '#i-pin-tab');
+      item('ctx-move', '移到分组', '#i-folder', { dis: nvGroups.length === 0 });
       sep();
       item('ctx-reopen', '重新打开已关闭的标签', '#i-restore', { dis: !canReopen });
     } else {
@@ -5864,6 +6145,9 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
   let nvView = (function () { const v = localStorage.getItem('gw_notes_view'); return v === 'detail' ? 'detail' : 'list'; })();
   let nvSort = (function () { const v = localStorage.getItem('gw_notes_sort'); return v === 'title' ? 'title' : 'ts'; })();  // ts（编辑时间）| title（文件名称）
   let nvGroup = localStorage.getItem('gw_notes_group') || '';    // '' = 全部
+  /* 标签栏分组筛选：与便签共用 gw_groups 数据，但筛选状态独立（gw_tab_group）——
+     便签停在「工作」组时切到标签模式不该被强制过滤，两个视图各自记各自的。 */
+  let tabGroup = localStorage.getItem('gw_tab_group') || '';     // '' = 全部
   let nvQuery = '';
   let nvMode = localStorage.getItem('gw_viewmode') || 'tabs';    // tabs | notes
   let nvSelMode = false;      // 多选模式（长按条目进入）
@@ -5956,11 +6240,14 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
     toast('已导出 ' + ids.length + ' 条笔记');
   }
 
+  // 便签分组下拉（2026-11-27）：chips 收进「分组 ▾」，与标签模式共用 #grpMenu（开盖前重渲染）。
+  // ⚠️ 计数必须跟着搜索走：原来不管搜到几条，「全部」chip 永远写总条数（搜「读书」剩 1 条也写「全部 7」）
   function renderNotesGroups() {
-    const box = $('nvGroups');
-    if (!box) return;
+    const menu = $('grpMenu');
+    const lbl = $('nvGroupLbl');
+    if (lbl) lbl.textContent = nvGroup || '全部';
+    if (!menu) return;
     const q = nvQuery.trim().toLowerCase();
-    // ⚠️ 计数必须跟着搜索走：原来不管搜到几条，「全部」chip 永远写总条数（搜「读书」剩 1 条也写「全部 7」）
     const counts = {};
     Object.keys(docs).forEach(function(id) {
       if (q && ((docs[id].title || '') + ' ' + nvText(docs[id].html)).toLowerCase().indexOf(q) < 0) return;
@@ -5971,19 +6258,20 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
     Object.keys(counts).forEach(function(k) { total += counts[k]; });
     let h = '';
     if (q) {
-      h += '<span class="nv-chip info">命中 ' + total + '</span>';
+      h += '<div class="gm-item info">命中 ' + total + '</div>';
     } else {
-      h += '<button class="nv-chip' + (nvGroup === '' ? ' on' : '') + '" data-g="" type="button">全部<span class="cnt">' + Object.keys(docs).length + '</span></button>';
+      h += '<button class="gm-item' + (nvGroup === '' ? ' on' : '') + '" data-g="" type="button">全部<span class="cnt">' + Object.keys(docs).length + '</span></button>';
     }
     nvGroups.forEach(function(g) {
       const n = counts[g] || 0;
       if (q && !n) return;            // 搜索时没有命中的分组不占位
-      h += '<button class="nv-chip' + (nvGroup === g ? ' on' : '') + '" data-g="' + escapeHtml(g) + '" type="button">' +
+      h += '<button class="gm-item' + (nvGroup === g ? ' on' : '') + '" data-g="' + escapeHtml(g) + '" type="button">' +
         escapeHtml(g) + '<span class="cnt">' + n + '</span></button>';
     });
-    // 分组功能原先只有一个 38px 文件夹图标能进，chip 行里再给一个显式入口
-    if (!q) h += '<button class="nv-chip add" data-addgroup="1" type="button">+ 新建分组</button>';
-    box.innerHTML = h;
+    // 分组管理的显式入口（原先 chip 行里的「+ 新建分组」，现随下拉收口）
+    if (!q) h += '<button class="gm-item sort" data-addgroup="1" type="button">' +
+      '<svg class="ic"><use href="#i-folder"/></svg>新建分组</button>';
+    menu.innerHTML = h;
   }
 
   function renderNotes() {
@@ -6036,7 +6324,9 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
     list.innerHTML = section('置顶', '#i-pin-tab', pinIds) + section('最近', '#i-clock', restIds);
   }
 
-  function nvRenderAll() { renderNotesGroups(); renderNotes(); }
+  // 分组数据两模式共用 → 分组增删改/归类后，「分组 ▾」下拉也要跟着刷新计数与菜单项。
+  // 便签模式下 #tabGroupBtn 被 CSS 隐藏，这里刷新无副作用。
+  function nvRenderAll() { renderNotesGroups(); renderTabGroups(); renderNotes(); }
 
   // ---------- 顶栏：搜索（原地顶掉视图胶囊）/ ⋯ 下拉 / 侧边抽屉 ----------
   // 2026-10-04：标签模式也支持搜索（原来这里 if (!nvIsNotes()) return; 直接把放大镜挡在便签模式外，
@@ -6165,13 +6455,21 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
       const row = document.querySelector('.tabs-row');
       const tabs = document.getElementById('docTabs');
       const nb = document.getElementById('newDocBtn');
-      if (row && tabs && nb) {
+      // 便签模式下 .tabs-row 整体隐藏，量到的全是 0 → 不写（写进去会留下过期小值）
+      if (row && tabs && nb && row.getBoundingClientRect().height > 0) {
         const rs = getComputedStyle(row), ns = getComputedStyle(nb);
         const border = parseFloat(rs.borderTopWidth) + parseFloat(rs.borderBottomWidth);
         // 「+」行高 + 其 margin（可滚动时是 -4px，与 .doc-tabs 多出的 4px padding 相抵）
         const plusH = nb.getBoundingClientRect().height + (parseFloat(ns.marginTop) || 0);
-        const v = Math.round(border + plusH) + 2;   // +2px 间隙：边框舍入后「+」底会与工具栏上沿重叠 1px → 点不到
-        if (v > 0 && v < 120) root.setProperty('--vtabs-reserve', v + 'px');
+        // 「分组 ▾」按钮行（2026-11-27 方案 B）：chip 条删除后按钮进了侧栏一列，同样计入非列表占高
+        const gb = document.getElementById('tabGroupBtn');
+        let gbH = 0;
+        if (gb && gb.offsetParent !== null) {
+          const gs = getComputedStyle(gb);
+          gbH = gb.getBoundingClientRect().height + (parseFloat(gs.marginTop) || 0) + (parseFloat(gs.marginBottom) || 0);
+        }
+        const v = Math.round(border + plusH + gbH) + 2;   // +2px 间隙：边框舍入后「+」底会与工具栏上沿重叠 1px → 点不到
+        if (v > 0 && v < 140) root.setProperty('--vtabs-reserve', v + 'px');
       }
     } catch (e) {}
   }
@@ -6491,6 +6789,7 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
       edSetPreview(false);
       nvRenderAll(); nvSyncEdTitle();
     } else {
+      renderTabGroups();
       renderTabs();
       // 标签模式：打开/切回都是预览态（点正文才进编辑）
       edSetPreview(true);
@@ -6693,6 +6992,15 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
     nvMoveIds = null;
     nvCloseOv('nvMoveOv');
     nvRenderAll(); if (bulk) nvSyncSelBar();
+    // 标签模式：当前标签被移出筛选组 → 自动切到组内其它标签（与切 chip 同一直觉）。
+    if (!nvIsNotes() && tabGroup && ids.indexOf(activeId) >= 0 && (docs[activeId].group || '') !== tabGroup) {
+      const rest = Object.keys(docs).filter(function(id) { return (docs[id].group || '') === tabGroup; });
+      if (rest.length) {
+        if (typeof switchDoc === 'function') switchDoc(rest[0], { preview: true });
+        else activeId = rest[0];
+        renderTabs();
+      } else tabGroup = '';
+    }
     toast('已移动 ' + ids.length + ' 条到「' + (g || '未分组') + '」');
   }
 
@@ -6857,16 +7165,8 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
       }
     }
 
-    const gb = $('nvGroups');
-    if (gb) gb.addEventListener('click', function(e) {
-      const c = e.target.closest ? e.target.closest('.nv-chip') : null;
-      if (!c) return;
-      if (c.hasAttribute('data-addgroup')) { nvOpenGroups(); return; }
-      if (!c.hasAttribute('data-g')) return;   // 「命中 N」是信息 chip，点了不筛分组
-      nvGroup = c.getAttribute('data-g') || '';
-      localStorage.setItem('gw_notes_group', nvGroup);
-      nvRenderAll();
-    });
+    // 便签分组筛选已收进「分组 ▾」下拉（2026-11-27）：点击处理统一在 #grpMenu 委托里（见下方 grpMenu 段），
+    // 这里不再单独绑 #nvGroups —— 该容器现在只放 #nvGroupBtn 一个按钮。
 
     // ---- 顶栏搜索：点放大镜进入（原地顶掉视图胶囊），输入即过滤，✕ 退出并清空 ----
     const sBtn = $('nvSearchBtn');
@@ -8854,6 +9154,9 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
     }
     const mt = $('mainToolbar'); if (mt) mt.classList.remove('expanded');
     lockKbForPanel(false);
+    // 预览态经浮动 ⋯ 展开过面板 → 收起时回到「工具栏隐藏」的预览终态
+    document.body.classList.remove('expand-open');
+    if (typeof edPreview !== 'undefined' && edPreview) edToolbarShow(false);
     const mi = $('moreBtn'); if (mi) mi.classList.remove('active');
     const si = $('styleBtn'); if (si) si.classList.remove('active');
     const fi = $('fontBtn'); if (fi) fi.classList.remove('active');
@@ -8877,6 +9180,12 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
       exp.style.display = 'block';
       target.style.display = 'block';
       const mt = $('mainToolbar'); if (mt) mt.classList.add('expanded');
+      // 预览态（工具栏收起）经浮动 ⋯ 进来：让工具栏/面板临时显形（expand-open 压过 ed-preview 收起规则）。
+      // 内联收起样式由 edToolbarShow(true) 清掉，类规则兜底 —— 与 toolbarAutoHide 的双保险同套路。
+      if (typeof edPreview !== 'undefined' && edPreview) {
+        edToolbarShow(true);
+        document.body.classList.add('expand-open');
+      }
       // 移动端：先收输入法并把 --kbh 锁定为 0，面板直接在终态位置渲染，
       // 不再跟着输入法收起动画（--kbh 300→0 的连续变化）上下弹。
       if (isMobile) { hideSoftKeyboard(); lockKbForPanel(true); }
@@ -11205,6 +11514,46 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
      实测深紫 #6f74f7 起点让该区域压到 (108,120,247)，按钮图标深灰糊在浓紫里「很丑」。
      紫色挪到中段，右下收青绿。 */
   const DEFAULT_FROST_BG = 'linear-gradient(135deg,#82c7fb 0%,#7f8bf8 48%,#4ad3c8 100%)';
+  // 壁纸亮度分档（2026-11-27）：算壁纸平均相对亮度，暗壁纸(<0.5)加 body.bg-dark-wall ——
+  // 透明图标钮（☰/🔍/⋯/撤销/重做/主题）在暗壁纸上恢复白玻璃，亮壁纸保持透明图标钮。
+  // 渐变取色标平均亮度；图片走 canvas 16×16 抽样（data: URL 不污染画布，取不到就按亮处理）。
+  function analyzeWallBrightness(bgCss, done) {
+    const s = String(bgCss || '');
+    const um = /url\((["']?)(.*?)\1\)/.exec(s);
+    if (um) {
+      const img = new Image();
+      img.onload = function() {
+        try {
+          const c = document.createElement('canvas');
+          const ctx = c.getContext('2d');
+          c.width = 16; c.height = 16;
+          ctx.drawImage(img, 0, 0, 16, 16);
+          const d = ctx.getImageData(0, 0, 16, 16).data;
+          let sum = 0, n = 0;
+          for (let i = 0; i < d.length; i += 4) {
+            sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+            n++;
+          }
+          done(n ? (sum / n) < 0.5 : false);
+        } catch (e) { done(false); }
+      };
+      img.onerror = function() { done(false); };
+      img.src = um[2];
+      return;
+    }
+    const hexes = s.match(/#[0-9a-fA-F]{3,8}/g) || [];
+    if (!hexes.length) { done(false); return; }
+    let sum = 0;
+    hexes.forEach(function(hx) {
+      let h = hx.slice(1);
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      if (h.length >= 6) {
+        const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+        sum += (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      }
+    });
+    done((sum / hexes.length) < 0.5);
+  }
   function applyBackground() {
     const bg = localStorage.getItem('gw_bg') || '';
     const html = document.documentElement;
@@ -11218,6 +11567,7 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
       html.style.backgroundAttachment = '';
       body.style.background = '';
       body.classList.remove('bg-custom');
+      body.classList.remove('bg-dark-wall');
       return;
     }
     if (bg) {
@@ -11227,12 +11577,18 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
       html.style.backgroundAttachment = 'fixed';
       body.style.background = 'transparent';
       body.classList.add('bg-custom');
+      // 亮度分档先摘掉、异步分析完再按结果回填（避免换图瞬间沿用上一张的档位）
+      body.classList.remove('bg-dark-wall');
+      analyzeWallBrightness(bg, function(dark) {
+        body.classList.toggle('bg-dark-wall', !!dark);
+      });
     } else {
       html.style.background = '';
       html.style.backgroundSize = '';
       html.style.backgroundPosition = '';
       html.style.backgroundAttachment = '';
       body.classList.remove('bg-custom');
+      body.classList.remove('bg-dark-wall');
       if (theme === 'frost') {
         html.style.background = DEFAULT_FROST_BG;
         html.style.backgroundAttachment = 'fixed';
@@ -12192,6 +12548,7 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
             saveDocs(); renderTabs();
             toast(docs[id].pinned ? '已置顶' : '已取消置顶');
           }
+          else if (act === 'ctx-move' && id && docs[id]) nvOpenMoveFor([id]);
         });
         // 菜单外点击 / Esc / 窗口变化 → 收起
         document.addEventListener('pointerdown', function(e) {
@@ -12380,6 +12737,100 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
         if (justDragged) { e.stopPropagation(); e.preventDefault(); justDragged = false; }
       }, true);
     }
+
+    // ---- 分组下拉（2026-11-27 方案 B）：「分组 ▾」开合 #grpMenu，选完即收 ----
+    // ⚠️ tabs-row 三档位置不同（顶部/竖排侧栏/底部）→ fixed + JS 贴按钮，别用 absolute。
+    // 标签模式锚 #tabGroupBtn、便签模式锚 #nvGroupBtn，开盖方传入自己的按钮。
+    function grpMenuPlace(anchor) {
+      const btn = anchor || $('tabGroupBtn'), menu = $('grpMenu');
+      if (!btn || !menu) return;
+      const r = btn.getBoundingClientRect();
+      menu.style.visibility = 'hidden';
+      menu.classList.add('open');
+      const mw = menu.offsetWidth, mh = menu.offsetHeight;
+      let left = Math.min(r.left, window.innerWidth - mw - 8);
+      let top = r.bottom + 6;
+      // 底部标签栏（btabs）按钮贴近屏底 → 空间不够时向上翻
+      if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
+      menu.style.left = Math.max(8, left) + 'px';
+      menu.style.top = top + 'px';
+      menu.style.visibility = '';
+    }
+    function grpMenuToggle(force, renderFn, anchor) {
+      const menu = $('grpMenu');
+      if (!menu) return;
+      const open = typeof force === 'boolean' ? force : !menu.classList.contains('open');
+      if (open) {
+        // 开盖前重渲染（标签/便签共用一个 #grpMenu，内容按当前模式走，避免陈旧）
+        if (typeof renderFn === 'function') renderFn();
+        grpMenuPlace(anchor);
+        menu.classList.add('open');
+      } else menu.classList.remove('open');
+    }
+    const tabGroupBtnEl = $('tabGroupBtn');
+    if (tabGroupBtnEl) tabGroupBtnEl.addEventListener('click', function(e) {
+      e.stopPropagation();
+      grpMenuToggle(undefined, renderTabGroups, tabGroupBtnEl);
+    });
+    const nvGroupBtnEl = $('nvGroupBtn');
+    if (nvGroupBtnEl) nvGroupBtnEl.addEventListener('click', function(e) {
+      e.stopPropagation();
+      grpMenuToggle(undefined, renderNotesGroups, nvGroupBtnEl);
+    });
+    const grpMenuEl = $('grpMenu');
+    if (grpMenuEl) grpMenuEl.addEventListener('click', function(e) {
+      // 标签模式项（data-tg）
+      const item = e.target.closest ? e.target.closest('button[data-tg]') : null;
+      if (item) { grpMenuToggle(false); switchTabGroup(item.getAttribute('data-tg')); return; }
+      if (e.target.closest && e.target.closest('#tabSortBtn')) { grpMenuToggle(false); openTabSort(); return; }
+      // 便签模式项（data-g / data-addgroup）
+      const ni = e.target.closest ? e.target.closest('button[data-g]') : null;
+      if (ni) {
+        grpMenuToggle(false);
+        nvGroup = ni.getAttribute('data-g') || '';
+        localStorage.setItem('gw_notes_group', nvGroup);
+        nvRenderAll();
+        return;
+      }
+      if (e.target.closest && e.target.closest('[data-addgroup]')) {
+        grpMenuToggle(false);
+        nvOpenGroups();
+      }
+    });
+    // 点击下拉与两个触发按钮之外的任意处 → 收起（按钮自身已 stopPropagation）
+    document.addEventListener('click', function(e) {
+      const menu = $('grpMenu');
+      if (!menu || !menu.classList.contains('open')) return;
+      if (e.target.closest && e.target.closest('#grpMenu, .tab-group-btn, .nv-group-btn')) return;
+      menu.classList.remove('open');
+    });
+    // 整理弹层：列出全部标签（含当前组名），点一个 → 复用便签的移动分组弹层
+    function openTabSort() {
+      const list = $('tabSortList');
+      if (!list) return;
+      const order = Object.keys(docs).sort(function(a, b) {
+        return (docs[b].pinned ? 1 : 0) - (docs[a].pinned ? 1 : 0);
+      });
+      list.innerHTML = order.map(function(id) {
+        const g = docs[id].group || '';
+        return '<button type="button" data-tsort="' + escapeHtml(id) + '">' +
+          escapeHtml(docs[id].title || '未命名') +
+          '<span style="color:var(--s);font-size:12px;margin-left:8px">' + escapeHtml(g || '未分组') + '</span></button>';
+      }).join('');
+      nvOpenOv('tabSortOv');
+    }
+    const tsList = $('tabSortList');
+    if (tsList) tsList.addEventListener('click', function(e) {
+      const b = e.target.closest ? e.target.closest('button[data-tsort]') : null;
+      if (!b) return;
+      const id = b.getAttribute('data-tsort');
+      nvCloseOv('tabSortOv');
+      nvOpenMoveFor([id]);
+    });
+    const tsCancel = $('tabSortCancel');
+    if (tsCancel) tsCancel.addEventListener('click', function() { nvCloseOv('tabSortOv'); });
+    const tsOv = $('tabSortOv');
+    if (tsOv) tsOv.addEventListener('click', function(e) { if (e.target === tsOv) nvCloseOv('tabSortOv'); });
 
     // 模板下拉
     const ddTrigger = $('ddTrigger');
@@ -12683,6 +13134,12 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
     // 更多面板
     const moreBtn = $('moreBtn');
     if (moreBtn) moreBtn.addEventListener('click', function() { showExpand('txMore'); });
+    // 预览态浮动「⋯」（2026-11-27）：打开同一个「更多」面板
+    const prevMoreBtn = $('prevMoreBtn');
+    if (prevMoreBtn) prevMoreBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      showExpand('txMore');
+    });
 
     // ============ 新 UI（v2）工具栏扩展（内联向下展开） ============
     function insertOrderedList() {
@@ -13035,6 +13492,7 @@ body.notes-mode.notes-list #undoStackInfo { display:none; }
       if (e.target.closest('#toolExpand')) return;
       if (e.target.closest('.more-overlay')) return;
       if (e.target.closest('.md')) return;
+      if (e.target.closest('#prevMoreBtn')) return;   // 预览态浮动 ⋯：自身负责开/合，不被外点关闭误伤
       var tb = e.target.closest('.tool-icon, .tool-btn');
       if (tb && EXPAND_TOGGLE_IDS.indexOf(tb.id) !== -1) return;
       hideExpand();

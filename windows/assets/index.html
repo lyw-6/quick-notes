@@ -47,12 +47,11 @@ html.kb-lock { --kbh: 0px !important; }
 }
 /* 毛玻璃磨砂主题：半透明表面 + 背景模糊 */
 [data-theme="frost"] {
-  /* frost 同样补主色：背景渐变（#e9edff→#f0ecff→#e7f6f0）自带蓝紫调，
-     默认蓝 #1677ff 与玻璃语言不搭 → indigo-500/400 */
-  --p: #6366f1;
-  --p-h: #818cf8;
+  /* frost 主色：清透天蓝（原 indigo #6366f1 偏紫，整页毛玻璃看起来发紫；改蓝色后与冰蓝渐变同族） */
+  --p: #2563eb;
+  --p-h: #4b8df7;
   --t: #1f2937;
-  --s: #4a5768;   /* 2026-10-04 加深，与新的靛紫主色同族；白底 7.36 */
+  --s: #4a5768;   /* 2026-10-04 加深；白底 7.36 */
   --frost-blur: 14px;
   --frost-alpha: 0.55;
   --card: rgba(255,255,255, calc(var(--frost-alpha) * 1.31));
@@ -64,12 +63,12 @@ html.kb-lock { --kbh: 0px !important; }
   --dd: rgba(255,255,255, calc(var(--frost-alpha) * 1.31));
   --dd-h: rgba(255,255,255, calc(var(--frost-alpha) * 1.64));
   --shadow: 0 8px 30px rgba(31,41,55,0.18);
-  --bg: linear-gradient(135deg,#dfe4ff 0%,#eae5ff 48%,#d9f5f1 100%);
+  --bg: linear-gradient(135deg,#dceeff 0%,#e5f3ff 48%,#dcf8f3 100%);
 }
 /* 绿色护眼主题：低饱和绿灰背景、墨绿文字、清新主色，降低蓝光刺激 */
 [data-theme="green"] {
-  --p: #2da160;
-  --p-h: #4cc07a;
+  --p: #3a9663;
+  --p-h: #4aa877;
   --bg: #eef7f0;
   --t: #1f2e24;
   --s: #556f60;   /* 2026-10-04 加深：#6b8c75 白底 3.73 → 5.48，护眼绿仍保持低饱和 */
@@ -1003,7 +1002,7 @@ body.reading .editor-wrap { margin-bottom:0 !important; }
   overflow-y:auto;
   scrollbar-width:none;   /* 隐藏原生滚动条：只用自定义 .ed-scroll，避免双滚动条叠加 */
   -ms-overflow-style:none;
-  transition:all .2s;
+  transition:background-color .2s ease, color .2s ease;
   min-height:140px;
 }
 #ed::-webkit-scrollbar { display:none; }
@@ -1682,7 +1681,7 @@ body.fullscreen .size-input-popup { z-index:190 !important; }
     box-shadow:0 8px 28px rgba(0,0,0,.12);
     overflow:hidden;
     padding:7px 11px;
-    transition:transform .35s cubic-bezier(.34,.69,.25,1), opacity .25s ease;
+    transition:transform .35s cubic-bezier(.34,.69,.25,1), opacity .25s ease, scale .2s cubic-bezier(.34,1.5,.64,1);
   }
   /* 按钮条透明：让胶囊底色/玻璃透过，与手机端一致 */
   body #mainToolbar .tool-group { border:none; box-shadow:none; border-radius:0; background:transparent; padding:0; }
@@ -1696,7 +1695,10 @@ body.fullscreen .size-input-popup { z-index:190 !important; }
     border-radius:34px;
   }
   body #mainToolbar.expanded .tool-row { flex-shrink:0; }
-  body #mainToolbar.expanded .tool-group { border-radius:0; flex:none; }
+  /* 展开态必须与收起态同几何：flex:1 1 0 + min-width:0 把按钮条锁在卡片宽度内（原 flex:none →
+     按钮条被撑到内容宽 735px，超出卡片被 overflow:hidden 半截裁掉、右侧箭头被推出视外、
+     scrollWidth==clientWidth 致横滑/箭头全失效）。 */
+  body #mainToolbar.expanded .tool-group { border-radius:0; flex:1 1 0; min-width:0; }
   body #mainToolbar.expanded .tool-expand {
     flex:1; max-height:none; overflow-y:auto; -webkit-overflow-scrolling:touch;
     background:transparent; border-radius:0; margin:0; padding-top:8px; padding-left:4px; padding-right:4px;
@@ -1746,6 +1748,9 @@ body.fullscreen .size-input-popup { z-index:190 !important; }
 .seg button.on { background:var(--p); color:#fff; }
 .seg button:active { transform:scale(.96); }
 #pta:empty::before { content:attr(data-placeholder); color:var(--s); pointer-events:none; }
+/* 粘贴框聚焦时由 JS 把边框切成 2px 主色实线（见 bindEvents 的 focus 处理），
+   这里抑制全局 :focus-visible 外环，避免出现两层蓝色圆角框 */
+#pta:focus-visible { outline:none; }
 body.reading header,
 body.reading .tabs-row,
 body.reading .tpl-row,
@@ -1790,6 +1795,87 @@ body.line-sel #lineActionBar { display:flex; }
 #lineActionBar .lacount { font-size:.74rem; color:var(--s); align-self:center; white-space:nowrap; flex:none; }
 /* 行选择期间禁止拖选文字：避免与横滑手势、点行勾选互相干扰（需压过 body.reading #ed 的 user-select:text） */
 #ed.line-sel, body.reading #ed.line-sel { user-select:none; -webkit-user-select:none; }
+/* ===== 摘抄模式（2026-12-20）=====
+   入口：工具栏「摘抄」（粘贴助手旁）。进入后 #ed 的文本被拆成逐字 .clip-ch（保留原格式），
+   右滑给划过的字加 .on（留下），左滑擦掉；确定时只留 .on 的字重建 HTML，取消/退出还原。
+   纵向拖仍交给原生滚动（touch-action:pan-y），横向拖才是划选。 */
+body.clip-mode #mainToolbar,
+body.clip-mode .prev-more,
+body.clip-mode #fm,
+body.clip-mode #sp,
+body.clip-mode #selBar,
+body.clip-mode #lineActionBar,
+body.clip-mode .ed-scroll,
+body.clip-mode .ed-placeholder { display:none !important; }
+body.clip-mode #ed {
+  touch-action:pan-y;
+  user-select:none; -webkit-user-select:none;
+  cursor:crosshair;
+  padding-bottom:124px;
+}
+body.clip-mode #ed * { -webkit-user-select:none; user-select:none; }
+#ed.clip-mode .clip-ch {
+  opacity:.4;
+  border-radius:3px;
+  transition:opacity .08s linear, background-color .08s linear;
+}
+#ed.clip-mode .clip-ch.on {
+  opacity:1;
+  background:color-mix(in srgb, var(--p) 26%, transparent);
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--p) 22%, transparent);
+}
+#ed.clip-mode .clip-blk {
+  opacity:.38;
+  border-radius:8px;
+  transition:opacity .08s linear;
+}
+#ed.clip-mode .clip-blk.clip-on {
+  opacity:1;
+  outline:2px solid var(--p);
+  outline-offset:2px;
+  box-shadow:0 0 0 4px color-mix(in srgb, var(--p) 16%, transparent);
+}
+/* 摘抄底栏：撤回 / 取消 / 确定，贴底浮动（参考行选择条） */
+#clipBar {
+  position:fixed; left:50%; transform:translateX(-50%) translateY(14px);
+  bottom:calc(14px + var(--kbh,0px) + env(safe-area-inset-bottom,0px));
+  z-index:220; display:flex; flex-direction:column; gap:8px;
+  width:min(440px, calc(100vw - 20px));
+  padding:10px 12px 12px; border-radius:18px;
+  background:var(--card); border:1px solid var(--border);
+  box-shadow:0 12px 34px rgba(0,0,0,.22);
+  opacity:0; pointer-events:none; visibility:hidden;
+  transition:opacity .18s ease, transform .18s ease, visibility .18s;
+}
+[data-theme="frost"] #clipBar {
+  backdrop-filter:blur(var(--frost-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--frost-blur)) saturate(160%);
+}
+body.clip-mode #clipBar {
+  opacity:1; pointer-events:auto; visibility:visible;
+  transform:translateX(-50%) translateY(0);
+}
+#clipBar .clip-hint {
+  display:flex; align-items:center; gap:8px;
+  font-size:.72rem; line-height:1.4; color:var(--s);
+  user-select:none; -webkit-user-select:none;
+}
+#clipBar .clip-hint-txt { flex:1; min-width:0; }
+#clipBar .clip-cnt { flex:none; font-weight:700; color:var(--p); white-space:nowrap; font-variant-numeric:tabular-nums; }
+#clipBar .clip-actions { display:flex; align-items:center; gap:8px; }
+#clipBar button {
+  height:40px; border-radius:12px; border:1.5px solid var(--border);
+  background:var(--tool-h); color:var(--t);
+  font-size:.86rem; font-weight:600; cursor:pointer; padding:0 12px;
+  display:inline-flex; align-items:center; justify-content:center;
+  transition:transform .12s ease, opacity .12s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+#clipBar button:active { transform:scale(.96); }
+#clipBar button.off { opacity:.42; }
+#clipBar .clip-undo { flex:0 0 auto; min-width:72px; }
+#clipBar .clip-cancel { flex:1 1 0; }
+#clipBar .clip-ok { flex:1.25 1 0; background:var(--p); border-color:var(--p); color:#fff; }
 .read-exit {
   position:fixed; bottom:calc(24px + var(--kbh, 0px)); right:20px; z-index:120;
   width:42px; height:42px; border-radius:50%;
@@ -1825,7 +1911,7 @@ body.line-sel #lineActionBar { display:flex; }
   .tool-row { gap:5px; }
   /* 移动端单行横滑：必须 justify-content:flex-start，覆盖基础规则(1634行)的 center——
      center 会让 overflow 内容两端均分溢出，左半截跑到屏幕左外侧且 scrollLeft 最小为0永远滑不回 */
-  body #mainToolbar .tool-group { flex-wrap:nowrap; overflow-x:auto; flex:1; scrollbar-width:none; padding-right:16px; touch-action:pan-x; -webkit-overflow-scrolling:touch; justify-content:flex-start; }
+  body #mainToolbar .tool-group { flex-wrap:nowrap; overflow-x:auto; flex:1; min-width:0; scrollbar-width:none; padding-right:16px; touch-action:none; -webkit-overflow-scrolling:touch; justify-content:flex-start; }
   .tool-group > * { flex-shrink:0; }
   .tool-group::-webkit-scrollbar { display:none; }
   .dd-trigger { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -1869,7 +1955,7 @@ body.line-sel #lineActionBar { display:flex; }
     box-shadow:0 8px 28px rgba(0,0,0,.12);
     overflow:hidden;
     padding:6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
-    transition:transform .35s cubic-bezier(.34,.69,.25,1), opacity .25s ease;
+    transition:transform .35s cubic-bezier(.34,.69,.25,1), opacity .25s ease, scale .2s cubic-bezier(.34,1.5,.64,1);
   }
   /* 连通按钮条：背景透明，让胶囊容器的底色/磨砂透过显示，避免内部再叠一层独立背景 */
   body #mainToolbar .tool-group {
@@ -2018,10 +2104,13 @@ header .meta { display:flex; align-items:center; gap:8px; margin-right:4px; font
   border:none;
   padding:8px 8px 5px;
 }
-#mainToolbar .tool-row { display:flex; flex-wrap:nowrap; align-items:center; gap:4px; }
+#mainToolbar .tool-row { display:flex; flex-wrap:nowrap; align-items:center; gap:4px; touch-action:none; }
 #mainToolbar .tool-group {
-  display:flex; flex-wrap:wrap; align-items:center; gap:2px; flex:1;
-  overflow:visible; justify-content:center;
+  display:flex; flex-wrap:nowrap; align-items:center; gap:2px; flex:1; min-width:0;
+  overflow-x:auto; overflow-y:hidden; justify-content:center;
+  scrollbar-width:none; -ms-overflow-style:none;
+  touch-action:none;             /* 横拖/橡皮筋由 JS 统一接管（鼠标+触摸同一手感） */
+  cursor:grab;
   -webkit-overflow-scrolling:touch;
   /* 按钮条完全融入编辑区：与 .editor-wrap 同背景、无独立边框、无圆角，避免与外框边框重叠 */
   background:var(--ed-bg);
@@ -2030,6 +2119,10 @@ header .meta { display:flex; align-items:center; gap:8px; margin-right:4px; font
   padding:4px 5px;
   box-shadow:none;
 }
+/* 内容溢出时切成左对齐滚动（内容装得下时仍居中）；由 updateToolArrows 加 .overflow */
+#mainToolbar .tool-group.overflow { justify-content:flex-start; padding-right:16px; }
+#mainToolbar .tool-group::-webkit-scrollbar { display:none; }
+#mainToolbar .tool-group.dragging { cursor:grabbing; }
 /* 桌面用 safe center：不溢出居中、溢出时自动退化为左对齐可滚动；点击只切换箭头，不再跳对齐 */
 #mainToolbar .tool-group > * { flex-shrink:0; }
 .tool-icon, #mainToolbar .tool-btn {
@@ -2088,6 +2181,12 @@ body #mainToolbar .tool-btn.on {
 }
 #mainToolbar .tarrow .ic { width:18px; height:18px; }
 #mainToolbar .tarrow:active { transform:scale(.9); }
+/* 2026-12-22 导航栏按下/横拉反馈：整条胶囊轻微放大（从底部中点向上长），松手回弹恢复；
+   展开成大面板时不放大（会顶出屏幕）。scale 是独立属性，不影响 #mainToolbar 的 transform 显隐动画 */
+#mainToolbar { transform-origin:50% 100%; }
+#mainToolbar.tb-pop:not(.expanded) { scale:1.03; }
+body.tb-dragging, body.tb-dragging * { user-select:none !important; -webkit-user-select:none !important; }
+body.tb-dragging { cursor:grabbing; }
 
 /* 工具栏内联展开区：默认隐藏（无面板时不占位不留空条）；展开时位于按钮下方（贴底） */
 .tool-expand {
@@ -2130,7 +2229,10 @@ body #mainToolbar.expanded .tool-group { border:none; border-radius:0; box-shado
     border-radius:22px;
   }
   body #mainToolbar.expanded .tool-row { flex-shrink:0; }
-  body #mainToolbar.expanded .tool-group { border-radius:0; flex:none; }
+  /* 展开态必须与收起态同几何：flex:1 1 0 + min-width:0 把按钮条锁在卡片宽度内（原 flex:none →
+     按钮条被撑到内容宽 735px，超出卡片被 overflow:hidden 半截裁掉、右侧箭头被推出视外、
+     scrollWidth==clientWidth 致横滑/箭头全失效）。 */
+  body #mainToolbar.expanded .tool-group { border-radius:0; flex:1 1 0; min-width:0; }
   body #mainToolbar.expanded .tool-expand {
     flex:1;
     max-height:none;
@@ -2187,16 +2289,22 @@ body #mainToolbar.expanded .tool-group { border:none; border-radius:0; box-shado
 .tx-align button:active { background:var(--dd-h); transform:scale(.96); }
 .tx-align button.active { border-color:var(--p); color:var(--p); background:var(--tool-h); }
 .tx-align .ic { width:20px; height:20px; }
-/* frost 主题：展开面板里的网格/对齐按钮去掉边框，避免多层边框；用半透明背景区分 */
+/* frost 主题：展开面板里的网格/对齐按钮去掉边框，避免多层边框；
+   底色用 --tool（alpha = 0.76 × frost-alpha ≈ 0.42）压在已经是白玻璃的面板上几乎看不出按钮形状
+   （桌面大屏尤其明显）→ 提亮一档 + 顶部内高光 + 极淡投影，靠明度差把按钮「浮」出来，仍不加边框。 */
 [data-theme="frost"] #txMore .grid button,
 [data-theme="frost"] .tx-align button {
   border:none;
-  background:var(--tool);
+  background:rgba(255,255,255, calc(var(--frost-alpha) * 0.95));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42), 0 1px 2px rgba(31,41,55,.06);
 }
 [data-theme="frost"] #txMore .grid button:hover,
-[data-theme="frost"] .tx-align button:hover { background:var(--tool-h); }
+[data-theme="frost"] .tx-align button:hover {
+  background:rgba(255,255,255, calc(var(--frost-alpha) * 1.42));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 2px 5px rgba(31,41,55,.10);
+}
 [data-theme="frost"] #txMore .grid button:active,
-[data-theme="frost"] .tx-align button:active { background:var(--dd); }
+[data-theme="frost"] .tx-align button:active { background:rgba(255,255,255, calc(var(--frost-alpha) * 1.2)); }
 [data-theme="frost"] .tx-align button.active { background:var(--p); color:#fff; }
 .tx-swatches { display:flex; flex-wrap:wrap; gap:8px; }
 .tx-sw {
@@ -2365,6 +2473,11 @@ body #mainToolbar.expanded .tool-group { border:none; border-radius:0; box-shado
 .gw-table-wrap > table td:focus,
 .gw-table-wrap > table th:focus { background:var(--tool-h); }
 #ed mark { background:#ffe58f; color:inherit; border-radius:2px; padding:0 1px; }
+[data-theme="dark"] #ed mark { color:#1f2937; }
+/* 行内背景高亮（用户用取色器/粘贴带来的 background 文字）在深色主题下是「白字 + 浅底」几乎看不清：
+   fixInlineBgContrast 按底色亮度给元素打标，这里只负责文字色（!important 压过主题继承色）。 */
+#ed .hl-fg-light { color:#111827 !important; }
+#ed .hl-fg-dark { color:#f8fafc !important; }
 .gw-table-handle {
   position:absolute;
   z-index:2;
@@ -2564,6 +2677,41 @@ body.nv-searching #nvSearchBtn { display:none !important; }
 .nv-dr-add:hover { border-color:var(--p); color:var(--p); }
 .nv-dr-add .ic { width:14px; height:14px; }
 .nv-dr-empty { font-size:12px; color:var(--s); opacity:.85; padding:4px 8px 12px; }
+/* 抽屉里的「背景」区（2026-12-23 从三点面板搬来，同日二次精简）：
+   标题右侧「更多设置」文字链接 + 单行 5 格缩略图（默认 + 3 预设 + 自定义），高度约 66px。
+   默认格不再显示主题纯色底（浅灰 / 淡绿在白抽屉里像一块空白），改用跟随主色的淡渐变。 */
+.nv-dr-h-row { display:flex; align-items:center; justify-content:space-between; padding:8px 8px 2px; }
+.nv-dr-link {
+  border:none; background:transparent; color:var(--p); font:inherit; font-size:11px; font-weight:600;
+  padding:2px 6px; border-radius:6px; cursor:pointer; letter-spacing:0;
+  transition:background .15s;
+}
+.nv-dr-link:hover { background:var(--tool-h); }
+.nv-dr-link:disabled { color:var(--s); opacity:.45; cursor:not-allowed; background:transparent; }
+.nv-bg-grid { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; padding:0 2px; }
+.nv-bg-tile {
+  position:relative; height:36px; padding:0; border-radius:9px; overflow:hidden;
+  border:1.5px solid var(--border); background-size:cover; background-position:center;
+  cursor:pointer; font:inherit; transition:transform .12s, border-color .15s, box-shadow .15s;
+}
+.nv-bg-tile:hover { transform:translateY(-1px); }
+.nv-bg-tile:active { transform:scale(.96); }
+.nv-bg-tile.on {
+  border-color:var(--p);
+  box-shadow:0 0 0 2px color-mix(in srgb, var(--p) 26%, transparent);
+}
+.nv-bg-tile .nv-bgl {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  font-size:10px; line-height:1; padding:2px 5px; border-radius:999px; white-space:nowrap;
+  background:rgba(255,255,255,.86); color:var(--p); font-weight:600; pointer-events:none;
+}
+.nv-bg-tile.nv-bg-def {
+  background:linear-gradient(135deg, #fff 0%, color-mix(in srgb, var(--p) 12%, #fff) 52%, color-mix(in srgb, var(--p) 28%, #fff) 100%);
+}
+.nv-bg-tile.nv-bg-add { display:flex; align-items:center; justify-content:center; color:var(--s); background:var(--tool-h); }
+.nv-bg-tile.nv-bg-add:hover { color:var(--p); border-color:var(--p); }
+.nv-bg-tile.nv-bg-add .ic { width:16px; height:16px; }
+.nv-bg-hint { font-size:11.5px; color:var(--s); padding:0 8px 4px; line-height:1.55; }
 /* 回收站：不用「其他」分类，margin-top:auto 把它压到抽屉最底部 */
 .nv-dr-bin { margin-top:auto; }
 .nv-dr-bin .cnt { min-width:20px; text-align:center; padding:1px 6px; border-radius:999px; background:var(--tool-h); }
@@ -3091,7 +3239,7 @@ header .right { margin-left:auto; }
 /* ===================== frost 液态玻璃 v2（2026-10-03）=====================
    背景：只换底色不够——原来所有面都是「白 + blur」，背后只有一张静态渐变，
    洗白后各面趋于同一淡青白，于是和 light 只差色温。这次两件事一起做：
-     ① 渐变换三色（靛紫→天蓝→青绿，见 DEFAULT_FROST_BG），透色更有层次；
+     ① 渐变换三色（冰蓝→天蓝→青绿，见 DEFAULT_FROST_BG），透色更有层次；
      ② 给每个面统一的「玻璃材质」规格：顶部镜面高光 + 底部内反光 + 白色玻璃描边(1px)
         + 冷色外投影(厚度感)。透明度分层：标签 .30 / 编辑纸 .47 / 卡片 .66，面与面之间有明暗差。
    ⚠️ 只加材质（border-color / box-shadow），不碰 background —— 壁纸(bg-custom)下顶栏底色由
@@ -3103,29 +3251,33 @@ header .right { margin-left:auto; }
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.94),
     inset 0 -1px 0 rgba(255,255,255,.34),
-    0 2px 9px rgba(32,36,110,.13);
+    0 2px 9px rgba(20,52,110,.13);
 }
 [data-theme="frost"] .doc-tab.active {
   border-color: color-mix(in srgb, var(--p) 52%, transparent);
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.96),
     inset 0 -1px 0 rgba(255,255,255,.40),
-    0 3px 11px rgba(32,36,110,.15);
+    0 3px 11px rgba(20,52,110,.15);
 }
 /* 便签列表页的纸面（#notesView）：与上面的编辑纸**同一套玻璃语言**。
    ⚠️ 原来它直接 `background: var(--bg)`，而 frost 的 --bg 是一条**不透明渐变** →
    ① 自定义壁纸被这块板完全遮住（只有纸面外一圈能看到）；
    ② 纸面当然也没有 backdrop-filter —— frost 的毛玻璃在这一页整个断了（用户提问点）。
    改成半透明白 + 真磨砂：壁纸/主题渐变从背后透进来并被模糊，玻璃语言与标签模式一致。
-   背后一定有东西可透：applyBackground() 把壁纸（gw_bg）或 frost 默认渐变写在 <html> 上。 */
+   背后一定有东西可透：applyBackground() 把壁纸（gw_bg）或 frost 默认渐变写在 <html> 上。
+   2026-12-23：便签页比单张卡片大得多（整屏），0.46 白 + saturate(180%) 会把整屏染成一块蓝玻璃，
+   列表行/分隔/「全部」胶囊全糊在蓝色里（用户反馈「便签模式界面很怪、布局很乱」）。
+   改成更实的奶白磨砂（×1.16 ≈ .64）+ 低饱和（130%）、模糊略降，让内容结构像 light 主题一样清晰，
+   同时保留透色与磨砂感。 */
 [data-theme="frost"] #notesView {
-  background: rgba(255,255,255, calc(var(--frost-alpha) * 0.84));
-  backdrop-filter: blur(calc(var(--frost-blur) * 0.7)) saturate(180%);
-  -webkit-backdrop-filter: blur(calc(var(--frost-blur) * 0.7)) saturate(180%);
+  background: rgba(255,255,255, calc(var(--frost-alpha) * 1.16));
+  backdrop-filter: blur(calc(var(--frost-blur) * 0.62)) saturate(130%);
+  -webkit-backdrop-filter: blur(calc(var(--frost-blur) * 0.62)) saturate(130%);
   box-shadow:
-    inset 0 0 0 1px rgba(255,255,255,.46),
-    inset 0 1px 0 rgba(255,255,255,.72),
-    0 16px 40px rgba(28,32,100,.16);
+    inset 0 0 0 1px rgba(255,255,255,.55),
+    inset 0 1px 0 rgba(255,255,255,.85),
+    0 16px 40px rgba(20,52,110,.14);
 }
 /* 编辑纸：白度略降（0.50→0.46）让渐变透出来，配玻璃边与悬浮投影 */
 [data-theme="frost"] .editor-wrap {
@@ -3158,7 +3310,7 @@ header .right { margin-left:auto; }
   box-shadow:
     inset 0 0 0 1px rgba(255,255,255,.50),
     inset 0 1px 0 rgba(255,255,255,.72),
-    0 3px 10px rgba(32,36,110,.10);
+    0 3px 10px rgba(20,52,110,.10);
 }
 [data-theme="frost"] .nv-list.list .nv-item { box-shadow:none; }
 [data-theme="frost"] .nv-chip,
@@ -3620,7 +3772,7 @@ body.vtabs:not(.notes-mode) .doc-tab.drop-after { box-shadow: inset 0 -3px 0 0 v
   box-shadow:
     inset 0 0 0 1px rgba(255,255,255,.66),
     inset 0 1px 0 rgba(255,255,255,.80),
-    0 5px 14px rgba(32,36,110,.14);
+    0 5px 14px rgba(20,52,110,.14);
 }
 
 /* ---- ③ 毛玻璃主题：便签「视图 / 排序」下拉（.nv-more-dd）补真磨砂 ----
@@ -4261,6 +4413,8 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><polyline points="12 7 12 12 16 14"/></symbol>
     <symbol id="i-snippet" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9l-4 4V15H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="12" x2="13" y2="12"/></symbol>
     <symbol id="i-paste" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="15" rx="2"/><path d="M9 3h6v3H9z"/></symbol>
+    <!-- 摘抄：荧光笔 + 底线（笔身斜放，底部粗线代表划过的标记） -->
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="M14.7 4.3l5 5-8.4 8.4-5.2 1.3 1.3-5.2z"/><path d="M11.9 7.1l5 5"/><line x1="3.5" y1="20.4" x2="20.5" y2="20.4" stroke-width="2.6"/></symbol>
     <symbol id="i-template" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><line x1="10" y1="12" x2="16" y2="12"/><line x1="10" y1="16" x2="16" y2="16"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></symbol>
     <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></symbol>
@@ -4409,6 +4563,14 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
         <button class="nv-seg-btn" data-theme-name="green" type="button"><svg class="ic"><use href="#i-green"/></svg><span>护眼</span></button>
       </div>
     </div>
+    <!-- 背景（2026-12-23：从三点面板「外观」搬进侧边栏 —— 主题/背景都是外观设置，就近放一起；
+         2026-12-23 二次精简：去掉 6 个预设只剩 3 个、缩略图压成单行 36px、「更多」收进标题右侧，
+         高度从 ~176px 降到 ~66px；默认格改为跟随主色的淡渐变，不再是一块灰白底） -->
+    <div class="nv-dr-sec" id="nvDrBgSec">
+      <div class="nv-dr-h nv-dr-h-row"><span>背景</span><button class="nv-dr-link" id="nvBgMore" type="button" title="打开完整背景设置：上传图片 / 纯色 / 主题色 / 磨砂效果">更多设置</button></div>
+      <div class="nv-bg-grid" id="nvBgGrid" role="group" aria-label="背景"></div>
+      <div class="nv-bg-hint" id="nvBgHint" style="display:none">夜间模式使用纯深色背景，切换浅色 / 护眼 / 毛玻璃后可设置背景</div>
+    </div>
   </aside>
 </div>
 <!-- 标签栏右键菜单（电脑端，对齐 Edge：关闭 / 关闭其他 / 关闭右侧 / 置顶 / 重新打开） -->
@@ -4524,6 +4686,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
         <button class="tool-icon" id="moreBtn" type="button" title="更多"><svg class="ic"><use href="#i-more"/></svg></button>
         <button class="tool-icon" id="templateBtn" type="button" title="模板（快速加载）"><svg class="ic"><use href="#i-template"/></svg></button>
         <button class="tool-icon" id="pasteBtn" type="button" title="粘贴助手"><svg class="ic"><use href="#i-paste"/></svg></button>
+        <button class="tool-icon" id="clipBtn" type="button" title="摘抄：右滑划选要保留的内容，左滑擦掉"><svg class="ic"><use href="#i-clip"/></svg></button>
         <button class="tool-icon" id="styleBtn" type="button" title="样式（对齐/颜色/字号）"><svg class="ic"><use href="#i-style"/></svg></button>
         <span class="v-divider"></span>
         <button class="tool-icon" id="listBtn" type="button" title="列表"><svg class="ic"><use href="#i-list"/></svg></button>
@@ -4633,12 +4796,6 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
           <div class="grid">
             <button id="fsBtn" type="button" title="全屏：进入 / 退出全屏写作"><svg class="ic"><use href="#i-fullscreen"/></svg>全屏</button>
             <button id="readBtn" type="button" title="阅读模式：进入 / 退出沉浸阅读（只看不可改）"><svg class="ic"><use href="#i-read"/></svg>阅读模式</button>
-          </div>
-        </div>
-        <div class="more-section">
-          <div class="more-section-title">外观</div>
-          <div class="grid">
-            <button id="bgSetBtn" type="button" title="背景设置：切换内置背景或自定义壁纸"><svg class="ic"><use href="#i-frost"/></svg>背景设置</button>
           </div>
         </div>
         <div class="more-section">
@@ -5033,6 +5190,16 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
       </div>
       <div class="hint" style="font-size:.72rem;color:var(--s);margin-top:6px">数值越大磨砂面板越实（越不透明），越小越通透；模糊强度为 0 时关闭模糊。</div>
     </div>
+  </div>
+</div>
+
+<!-- 摘抄模式底栏：左→右滑选要留下的字，右→左滑擦掉；确定只保留划中的部分（可撤销） -->
+<div id="clipBar" role="region" aria-label="摘抄模式">
+  <div class="clip-hint"><span class="clip-hint-txt">从左往右滑选要留下的字，从右往左滑擦掉</span><span class="clip-cnt"></span></div>
+  <div class="clip-actions">
+    <button type="button" class="clip-undo off" data-clip="undo" title="撤回上一划">撤回</button>
+    <button type="button" class="clip-cancel" data-clip="cancel">取消</button>
+    <button type="button" class="clip-ok off" data-clip="ok">确定</button>
   </div>
 </div>
 
@@ -5447,6 +5614,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
   let keepFormat = false;    // 粘贴时保留来源格式（公众号等带样式）
   let tableIdCounter = 0;    // 表格包装器唯一 ID
   let tablePasteTarget = null; // 表格行列菜单「粘贴」的目标单元格
+  let clipActive = false;     // 摘抄模式是否开启（提前声明：saveCurrentDoc / edExitEdit / switchDoc 等早期函数要判断）
 
   // ============================================================
   // 模板使用统计
@@ -5490,6 +5658,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
   }
 
   function saveCurrentDoc(opts) {
+    if (clipActive) return;   // 摘抄模式：#ed 是逐字包裹的临时 DOM，不能落盘
     if (!activeId || !docs[activeId]) return;
     const ed = $('ed');
     if (!ed) return;
@@ -5768,6 +5937,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
   }
 
   function newDoc() {
+    if (clipActive) clipRestoreOrig();
     // 当前就是「刚新建、还没写内容」的那条 → 直接复用，不丢弃也不接新 id。
     // ⚠️ 2026-11-28 实报「连点 + 只会在文档1/文档2 之间跳，永远建不出文档3」：
     //    点 + 的 mousedown 先经 edExitEdit → saveCurrentDoc 丢掉空新建（activeId 被改到别条），
@@ -5870,6 +6040,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
   // ⚠️ 不能只靠调用方判断：否则列表态点任意处都会走 saveCurrentDoc（刷新 ts）
   //    并把 body 打上 ed-preview。便签编辑态是有预览态的（与标签模式一致）。
   function edExitEdit() {
+    if (clipActive) return;   // 摘抄模式中别被外部点击/失焦踢回预览态
     if (edPreview) return;
     if (document.body.classList.contains('notes-list')) return;
     // 回预览态只是「停止编辑」，不等于「离开这条」→ 空新建不能在这里丢
@@ -5884,6 +6055,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
   }
 
   function switchDoc(id, opt) {
+    if (clipActive) clipRestoreOrig();   // 摘抄中切文档：先还原原文，避免把逐字包裹的 DOM 存回去
     const wantEdit = !!(opt && opt.edit);
     const wantPreview = !!(opt && opt.preview);
     if (id === activeId) {
@@ -6376,7 +6548,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
     const open = on === undefined ? !ov.classList.contains('on') : !!on;
     if (open) nvMoreToggle(false);          // 两层浮层不叠加
     ov.classList.toggle('on', open);
-    if (open) { nvRenderDrawer(); nvSyncDrSegs(); const dp = $('nvDrawer'); if (dp) { dp.style.transition = ''; dp.style.transform = ''; } }
+    if (open) { nvRenderDrawer(); nvSyncDrSegs(); nvSyncBgGrid(); const dp = $('nvDrawer'); if (dp) { dp.style.transition = ''; dp.style.transform = ''; } }
   }
   // 抽屉里两条长条分段控件（视图 标签/便签、主题 四档）的选中态同步
   function nvSyncDrSegs() {
@@ -6388,6 +6560,39 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
     document.querySelectorAll('#nvDrThemeSeg [data-theme-name]').forEach(function(b) {
       b.classList.toggle('on', b.getAttribute('data-theme-name') === th);
     });
+  }
+  // 抽屉「背景」区（2026-12-23 从三点面板搬来，同日精简）：默认 + 3 个预设 + 自定义，单行 5 格。
+  // dark 不支持背景（与 applyBackground 一致）→ 隐藏缩略图、显示说明并禁用「更多设置」。
+  function nvSyncBgGrid() {
+    const grid = $('nvBgGrid');
+    if (!grid) return;
+    const th = document.documentElement.getAttribute('data-theme') || 'light';
+    const dark = th === 'dark';
+    const hint = $('nvBgHint'), more = $('nvBgMore');
+    if (hint) hint.style.display = dark ? '' : 'none';
+    if (more) {
+      more.disabled = dark;
+      more.title = dark ? '夜间模式不支持背景设置' : '打开完整背景设置：上传图片 / 纯色 / 主题色 / 磨砂效果';
+    }
+    if (dark) { grid.style.display = 'none'; grid.innerHTML = ''; return; }
+    grid.style.display = '';
+    const cur = localStorage.getItem('gw_bg') || '';
+    const custom = localStorage.getItem('gw_bg_custom') || '';
+    const customCss = custom ? 'url("' + custom + '") center/cover no-repeat' : '';
+    // 默认格：毛玻璃给默认冰蓝渐变（让用户看到毛玻璃实际底），其余主题走 CSS 的主色淡渐变
+    // （不再显示主题 body 纯色 —— 浅灰 / 淡绿在白抽屉里像一块空白，很丑）
+    const defStyle = th === 'frost' ? ' style="background:' + DEFAULT_FROST_BG + '"' : '';
+    let html = '<button class="nv-bg-tile nv-bg-def' + (!cur ? ' on' : '') + '" type="button" data-nvbg="default" title="主题默认背景" aria-label="主题默认背景"' + defStyle + '><span class="nv-bgl">默认</span></button>';
+    BG_PRESETS.forEach(function(p, i) {
+      html += '<button class="nv-bg-tile' + (cur === p.css ? ' on' : '') + '" type="button" data-nvbg="' + i + '" title="' + p.name + '" aria-label="' + p.name + '" style="background:' + p.css + '"></button>';
+    });
+    if (customCss) {
+      // dataURL 里没有引号；外层 style 属性用双引号，所以 url() 内换成单引号避免截断属性
+      html += '<button class="nv-bg-tile' + (cur === customCss ? ' on' : '') + '" type="button" data-nvbg="custom" title="自定义图片" aria-label="自定义图片" style="background:' + customCss.replace(/"/g, "'") + '"></button>';
+    } else {
+      html += '<button class="nv-bg-tile nv-bg-add" type="button" data-nvbg="custom" title="上传自定义图片" aria-label="上传自定义图片"><svg class="ic"><use href="#i-plus"/></svg></button>';
+    }
+    grid.innerHTML = html;
   }
   // 标签栏位置下拉的文字/选中态同步（模块级：init 回填与 change 都要用；
   // ⚠️ 不能挂在 DOM 节点的 __sync 上 —— 回填发生在 bindEvents() 之前，那时 __sync 还没挂上）
@@ -6779,6 +6984,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
   }
 
   function applyViewMode() {
+    if (clipActive) clipRestoreOrig();
     document.body.classList.toggle('notes-mode', nvIsNotes());
     if (nvIsNotes()) document.body.classList.add('notes-list');
     else document.body.classList.remove('notes-list');
@@ -6810,6 +7016,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
   }
 
   function nvEnterList() {
+    if (clipActive) clipRestoreOrig();
     saveCurrentDoc();
     // 从编辑页返回时清掉多选态，避免回到列表还挂着勾选框
     if (nvSelMode) { nvSelMode = false; nvSel = []; }
@@ -7469,6 +7676,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
   }
 
   function undo() {
+    if (clipActive) { clipUndo(); return; }
     const stack = undoStacks[activeId];
     if (!stack || stack.length <= 1) {
       toast('没有可撤销的操作');
@@ -7490,6 +7698,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
   }
 
   function redo() {
+    if (clipActive) return;
     const stack = redoStacks[activeId];
     if (!stack || !stack.length) {
       toast('没有可重做的操作');
@@ -7558,6 +7767,472 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
     });
   })();
+
+  // ============================================================
+  // 摘抄模式（2026-12-20）
+  // ============================================================
+  // 交互定稿：右滑（左→右）= 划上要保留的字，左滑（右→左）= 擦掉；可多段；按字粒度；
+  // 确定 = 原地只保留划中的部分（进现有撤销栈，可整篇还原）；取消 / Esc = 原文不动。
+  // 没划任何字点确定 → 只提示，绝不清空整篇。图片/表格/视频等按整块处理。
+  // 纵向拖 = 原生滚动（#ed touch-action:pan-y），横向拖 = 划选；一笔锁定方向。
+  const CLIP_BLK_SEL = 'img,video,audio,iframe,hr,.gw-table-wrap';
+  const CLIP_PRUNE_SEL = 'p,div,li,h1,h2,h3,h4,h5,h6,blockquote,ul,ol,dl,dt,dd,section,article,figure,figcaption,b,strong,i,em,u,s,strike,span,a,code,mark,sub,sup,font';
+  const CLIP_LEAF_BLK_SEL = 'p,div,li,h1,h2,h3,h4,h5,h6,blockquote,dt,dd,figcaption';
+  const CLIP_KEEP_SEL = 'img,video,audio,iframe,hr,table,svg,canvas';
+  let clipOrigHtml = '';
+  let clipOrigPreview = false;
+  let clipAtoms = [];
+  let clipEls = [];
+  let clipSel = [];
+  let clipStrokes = [];
+  let clipStroke = null;
+  let clipSelChars = 0;
+  let clipSelBlocks = 0;
+  let clipG = null;
+  let clipRaf = 0;
+  let clipGestureBound = false;
+  let clipBarBound = false;
+
+  function clipCharCounts(ch) {
+    return !!(ch && !/[\s\u200B\u00A0]/.test(ch));
+  }
+
+  function clipBindBar() {
+    if (clipBarBound) return;
+    const bar = $('clipBar');
+    if (!bar) return;
+    clipBarBound = true;
+    bar.addEventListener('click', function(e) {
+      const b = e.target.closest ? e.target.closest('[data-clip]') : null;
+      if (!b) return;
+      const act = b.getAttribute('data-clip');
+      if (act === 'undo') clipUndo();
+      else if (act === 'cancel') clipCancel();
+      else if (act === 'ok') clipConfirm();
+    });
+  }
+
+  function clipBuild(ed) {
+    const atoms = [];
+    const walk = function(node) {
+      if (node.nodeType === 3) {
+        const text = node.nodeValue || '';
+        if (!text) return;
+        const parentEl = node.parentElement;
+        // 纯空白文本挂在下 flex/grid 下（如待办 li 的换行）包成 span 会变成 flex 项 → 跳过不包
+        if (parentEl && /^\s+$/.test(text)) {
+          const d = window.getComputedStyle ? getComputedStyle(parentEl).display : '';
+          if (d === 'flex' || d === 'inline-flex' || d === 'grid') return;
+        }
+        const frag = document.createDocumentFragment();
+        const chars = Array.from(text);   // 按码点拆（emoji 代理对不拆半）
+        for (let i = 0; i < chars.length; i++) {
+          const ch = chars[i];
+          const sp = document.createElement('span');
+          sp.className = 'clip-ch';
+          const idx = atoms.length;
+          sp.setAttribute('data-ci', String(idx));
+          sp.textContent = ch;
+          frag.appendChild(sp);
+          atoms.push({ kind: 'ch', el: sp, ch: ch });
+        }
+        node.parentNode.replaceChild(frag, node);
+        return;
+      }
+      if (node.nodeType !== 1) return;
+      if (node.matches && node.matches(CLIP_BLK_SEL)) {
+        const idx = atoms.length;
+        node.classList.add('clip-blk');
+        node.setAttribute('data-ci', String(idx));
+        atoms.push({ kind: 'blk', el: node });
+        return;   // 原子块内部不再拆字
+      }
+      const kids = Array.prototype.slice.call(node.childNodes);
+      for (let i = 0; i < kids.length; i++) walk(kids[i]);
+    };
+    const kids = Array.prototype.slice.call(ed.childNodes);
+    for (let i = 0; i < kids.length; i++) walk(kids[i]);
+    if (!atoms.length) return false;
+    clipAtoms = atoms;
+    clipEls = atoms.map(function(a) { return a.el; });
+    return true;
+  }
+
+  function clipEnter() {
+    if (clipActive) return;
+    const ed = $('ed');
+    if (!ed) return;
+    if (!edHasVisibleEditor()) return;
+    if (isEditorEssentiallyEmpty()) { toast('当前文档没有可摘抄的内容'); return; }
+    try { if (typeof hideExpand === 'function') hideExpand(); } catch (e) {}
+    try { if (typeof closeMorePanel === 'function') closeMorePanel(); } catch (e) {}
+    if (typeof lsExit === 'function') { try { lsExit(); } catch (e) {} }
+    clipOrigPreview = !!edPreview;
+    if (edPreview) edEnterEdit();
+    // 关掉输入法 / 光标（contenteditable 马上要关）
+    try { ed.blur(); } catch (e) {}
+    try { const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges(); } catch (e) {}
+    saveCurrentDoc({ noDiscard: true });
+    clipOrigHtml = ed.innerHTML;
+    if (!clipBuild(ed)) { toast('当前文档没有可摘抄的内容'); return; }
+    clipSel = new Array(clipAtoms.length).fill(0);
+    clipStrokes = [];
+    clipStroke = null;
+    clipSelChars = 0;
+    clipSelBlocks = 0;
+    clipG = null;
+    if (clipRaf) { cancelAnimationFrame(clipRaf); clipRaf = 0; }
+    clipActive = true;
+    document.body.classList.add('clip-mode');
+    ed.classList.add('clip-mode');
+    ed.setAttribute('contenteditable', 'false');
+    ed.setAttribute('aria-readonly', 'true');
+    clipBindBar();
+    clipBindGesture(ed);
+    clipUpdateBar();
+  }
+
+  // 拆掉摘抄模式的壳（不动 DOM 内容）；切文档 / 取消 / 确定共用
+  function clipTeardown() {
+    clipActive = false;
+    if (clipRaf) { cancelAnimationFrame(clipRaf); clipRaf = 0; }
+    clipG = null;
+    clipStroke = null;
+    clipStrokes = [];
+    clipAtoms = [];
+    clipEls = [];
+    clipSel = [];
+    clipSelChars = 0;
+    clipSelBlocks = 0;
+    document.body.classList.remove('clip-mode');
+    const ed = $('ed');
+    if (ed) {
+      ed.classList.remove('clip-mode');
+      ed.removeAttribute('aria-readonly');
+      ed.setAttribute('contenteditable', 'true');
+    }
+  }
+
+  // 还原文并退出（切换文档 / 视图 / 新建前调用）
+  function clipRestoreOrig() {
+    if (!clipActive) return;
+    const ed = $('ed');
+    clipTeardown();
+    if (ed) ed.innerHTML = clipOrigHtml;
+  }
+
+  function clipCancel() {
+    if (!clipActive) return;
+    const wasPreview = clipOrigPreview;
+    const ed = $('ed');
+    clipTeardown();
+    if (ed) {
+      ed.innerHTML = clipOrigHtml;
+      try { resolveDocImages(ed); } catch (e) {}
+      updatePlaceholder();
+      updateStats();
+    }
+    if (wasPreview) edSetPreview(true);
+    else edToolbarShow(true);
+  }
+
+  function clipUpdateBar() {
+    const bar = $('clipBar');
+    if (!bar) return;
+    const cnt = bar.querySelector('.clip-cnt');
+    const undoB = bar.querySelector('[data-clip="undo"]');
+    const okB = bar.querySelector('[data-clip="ok"]');
+    const chars = clipSelChars, blocks = clipSelBlocks;
+    if (cnt) {
+      let t = '';
+      if (chars) t += chars + ' 字';
+      if (blocks) t += (t ? ' · ' : '') + blocks + ' 块';
+      cnt.textContent = t ? '已选 ' + t : '';
+    }
+    if (undoB) undoB.classList.toggle('off', !clipStrokes.length);
+    if (okB) okB.classList.toggle('off', !(chars + blocks));
+  }
+
+  function clipApplyAtom(idx, val, record) {
+    if (idx < 0 || idx >= clipSel.length) return false;
+    val = val ? 1 : 0;
+    const prev = clipSel[idx];
+    if (prev === val) return false;
+    clipSel[idx] = val;
+    const a = clipAtoms[idx];
+    if (!a) return false;
+    if (a.kind === 'ch') {
+      if (val) a.el.classList.add('on'); else a.el.classList.remove('on');
+      if (clipCharCounts(a.ch)) clipSelChars += val ? 1 : -1;
+    } else {
+      a.el.classList.toggle('clip-on', !!val);
+      clipSelBlocks += val ? 1 : -1;
+    }
+    if (record && clipStroke) {
+      if (!clipStroke.has(idx)) clipStroke.set(idx, prev);
+    }
+    return true;
+  }
+
+  function clipUndo() {
+    const m = clipStrokes.pop();
+    if (!m) { toast('没有可撤回的划选'); clipUpdateBar(); return; }
+    clipStroke = null;
+    const keys = Array.from(m.keys()).reverse();
+    for (let i = 0; i < keys.length; i++) {
+      clipApplyAtom(keys[i], m.get(keys[i]), false);
+    }
+    clipUpdateBar();
+  }
+
+  function clipStrokeTo(idx, val) {
+    if (!clipG || idx < 0) return;
+    const from = clipG.lastIdx;
+    if (from < 0) {
+      clipApplyAtom(idx, val, true);
+    } else if (idx !== from) {
+      const step = idx > from ? 1 : -1;
+      let k = from;
+      while (k !== idx) { k += step; clipApplyAtom(k, val, true); }
+    } else {
+      clipApplyAtom(idx, val, true);
+    }
+    clipG.lastIdx = idx;
+  }
+
+  // 手指压到哪个字 / 哪个原子块（逐字 span 直接命中；空白处回退到 caret 定位）
+  function clipIndexAt(x, y) {
+    const ed = $('ed');
+    if (!ed) return -1;
+    const r = ed.getBoundingClientRect();
+    if (x < r.left + 1) x = r.left + 1; else if (x > r.right - 2) x = r.right - 2;
+    if (y < r.top + 1) y = r.top + 1; else if (y > r.bottom - 2) y = r.bottom - 2;
+    function fromEl(el) {
+      if (!el || !el.closest) return -1;
+      const hit = el.closest('.clip-ch, .clip-blk');
+      if (!hit || !ed.contains(hit)) return -1;
+      const v = parseInt(hit.getAttribute('data-ci'), 10);
+      return isNaN(v) ? -1 : v;
+    }
+    let idx = fromEl(document.elementFromPoint(x, y));
+    if (idx >= 0) return idx;
+    let range = null;
+    try {
+      if (document.caretRangeFromPoint) range = document.caretRangeFromPoint(x, y);
+      else if (document.caretPositionFromPoint) {
+        const p = document.caretPositionFromPoint(x, y);
+        if (p) { range = document.createRange(); range.setStart(p.offsetNode, p.offset); range.collapse(true); }
+      }
+    } catch (e) {}
+    if (range && range.startContainer && ed.contains(range.startContainer)) {
+      const c = range.startContainer;
+      if (c.nodeType === 3) {
+        idx = fromEl(c.parentElement);
+        if (idx >= 0) return idx;
+      } else if (c.nodeType === 1) {
+        const kids = c.childNodes;
+        const o = range.startOffset;
+        const cand = [kids[o], kids[o - 1]];
+        for (let i = 0; i < cand.length; i++) {
+          const n = cand[i];
+          if (!n) continue;
+          idx = fromEl(n.nodeType === 1 ? n : n.parentElement);
+          if (idx >= 0) return idx;
+        }
+        idx = fromEl(c);
+        if (idx >= 0) return idx;
+      }
+    }
+    return -1;
+  }
+
+  // 横划拖到上下边缘时自动滚屏继续划
+  function clipScrollTick() {
+    clipRaf = 0;
+    if (!clipActive || !clipG) return;
+    const mode = clipG.mode;
+    if (mode !== 'paint' && mode !== 'erase') return;
+    const ed = $('ed');
+    if (!ed) return;
+    const r = ed.getBoundingClientRect();
+    const bar = $('clipBar');
+    const barTop = bar ? bar.getBoundingClientRect().top : r.bottom;
+    const topEdge = r.top + 44;
+    const botEdge = Math.min(r.bottom, barTop) - 46;
+    const y = clipG.ly;
+    let v = 0;
+    if (y < topEdge) v = -Math.min(16, Math.max(5, (topEdge - y) * 0.5));
+    else if (y > botEdge) v = Math.min(16, Math.max(5, (y - botEdge) * 0.5));
+    if (!v) return;
+    const max = Math.max(0, ed.scrollHeight - ed.clientHeight);
+    const before = ed.scrollTop;
+    const next = Math.max(0, Math.min(max, before + v));
+    if (next === before) return;
+    ed.scrollTop = next;
+    const cy = Math.max(r.top + 6, Math.min(Math.min(r.bottom, barTop) - 6, y));
+    const idx = clipIndexAt(clipG.lx, cy);
+    if (idx >= 0) clipStrokeTo(idx, mode === 'paint' ? 1 : 0);
+    clipUpdateBar();
+    clipRaf = requestAnimationFrame(clipScrollTick);
+  }
+
+  function clipBindGesture(ed) {
+    if (clipGestureBound) return;
+    clipGestureBound = true;
+    const finish = function(e) {
+      if (!clipG) return;
+      if (e && typeof e.pointerId === 'number' && e.pointerId !== clipG.id) return;
+      if (clipG.mode === 'paint' || clipG.mode === 'erase') {
+        if (clipStroke && clipStroke.size) clipStrokes.push(clipStroke);
+        clipStroke = null;
+        clipUpdateBar();
+      }
+      if (clipRaf) { cancelAnimationFrame(clipRaf); clipRaf = 0; }
+      clipG = null;
+    };
+    ed.addEventListener('pointerdown', function(e) {
+      if (!clipActive) return;
+      if (clipG) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      clipG = { id: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, mode: '', lastIdx: -1 };
+      clipStroke = null;
+      try { ed.setPointerCapture(e.pointerId); } catch (err) {}
+    }, true);
+    ed.addEventListener('pointermove', function(e) {
+      if (!clipActive || !clipG || e.pointerId !== clipG.id) return;
+      const x = e.clientX, y = e.clientY;
+      if (!clipG.mode) {
+        const dx = x - clipG.sx, dy = y - clipG.sy;
+        if (Math.abs(dx) < 9 && Math.abs(dy) < 9) { clipG.lx = x; clipG.ly = y; return; }
+        if (Math.abs(dy) > Math.abs(dx)) { clipG.mode = 'scroll'; return; }   // 纵向 → 交还原生滚动
+        clipG.mode = dx > 0 ? 'paint' : 'erase';                              // 一笔锁定方向：左→右划上，右→左擦掉
+        clipStroke = new Map();
+        const startIdx = clipIndexAt(clipG.sx, clipG.sy);
+        clipG.lastIdx = -1;
+        if (startIdx >= 0) clipStrokeTo(startIdx, clipG.mode === 'paint' ? 1 : 0);
+      }
+      clipG.lx = x; clipG.ly = y;
+      if (clipG.mode === 'paint' || clipG.mode === 'erase') {
+        if (e.cancelable) e.preventDefault();
+        const idx = clipIndexAt(x, y);
+        if (idx >= 0) clipStrokeTo(idx, clipG.mode === 'paint' ? 1 : 0);
+        clipUpdateBar();
+        if (!clipRaf) clipRaf = requestAnimationFrame(clipScrollTick);
+      }
+    }, { capture: true, passive: false });
+    ed.addEventListener('pointerup', finish, true);
+    ed.addEventListener('pointercancel', finish, true);
+    // 摘抄模式下拦截编辑器内点击 / 拖拽（链接跳转、待办勾选、视频播放、拖图片都不该发生）
+    ed.addEventListener('click', function(e) {
+      if (!clipActive) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+    ed.addEventListener('dragstart', function(e) {
+      if (!clipActive) return;
+      e.preventDefault();
+    }, true);
+  }
+
+  function clipElIsEmpty(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.querySelector(CLIP_KEEP_SEL)) return false;
+    return !(el.textContent || '').replace(/[\s\u200B\u00A0]/g, '');
+  }
+
+  function clipPrune(root) {
+    for (let pass = 0; pass < 4; pass++) {
+      let changed = false;
+      // ① 倒序删空壳（文档序倒过来 = 子先于父）
+      const all = root.querySelectorAll('*');
+      for (let i = all.length - 1; i >= 0; i--) {
+        const el = all[i];
+        if (el.tagName === 'BR') continue;
+        if (el.closest && el.closest('pre, table, .gw-table-wrap')) continue;
+        if (el.matches(CLIP_KEEP_SEL)) continue;
+        if (el.matches(CLIP_PRUNE_SEL) && clipElIsEmpty(el)) {
+          if (el.parentNode) { el.parentNode.removeChild(el); changed = true; }
+        }
+      }
+      // ② 叶子块：去掉首尾 <br> 与首尾空白
+      const blocks = root.querySelectorAll(CLIP_LEAF_BLK_SEL);
+      blocks.forEach(function(b) {
+        if (b.closest && b.closest('pre, table, .gw-table-wrap')) return;
+        if (b.querySelector(CLIP_LEAF_BLK_SEL)) return;
+        let f = b.firstChild;
+        while (f && f.nodeType === 1 && f.tagName === 'BR') { const nx = f.nextSibling; b.removeChild(f); f = nx; changed = true; }
+        let l = b.lastChild;
+        while (l && l.nodeType === 1 && l.tagName === 'BR') { const pv = l.previousSibling; b.removeChild(l); l = pv; changed = true; }
+        f = b.firstChild;
+        if (f && f.nodeType === 3) {
+          const t = f.nodeValue.replace(/^[\s\u00A0\u200B]+/, '');
+          if (t !== f.nodeValue) { changed = true; if (t) f.nodeValue = t; else b.removeChild(f); }
+        }
+        l = b.lastChild;
+        if (l && l.nodeType === 3) {
+          const t = l.nodeValue.replace(/[\s\u00A0\u200B]+$/, '');
+          if (t !== l.nodeValue) { changed = true; if (t) l.nodeValue = t; else b.removeChild(l); }
+        }
+      });
+      // ③ root 下纯空白文本节点（块间换行）清掉
+      Array.prototype.slice.call(root.childNodes).forEach(function(n) {
+        if (n.nodeType === 3 && !n.nodeValue.replace(/[\s\u200B\u00A0]/g, '')) { root.removeChild(n); changed = true; }
+      });
+      if (!changed) break;
+    }
+  }
+
+  // 由当前（已逐字包裹的）DOM 还原出只留划中内容的干净 HTML
+  function clipBuildResult(ed) {
+    const root = ed.cloneNode(true);
+    root.querySelectorAll('.clip-ch').forEach(function(sp) {
+      if (sp.classList.contains('on')) {
+        sp.parentNode.replaceChild(document.createTextNode(sp.textContent), sp);
+      } else if (sp.parentNode) {
+        sp.parentNode.removeChild(sp);
+      }
+    });
+    root.querySelectorAll('.clip-blk').forEach(function(el) {
+      el.classList.remove('clip-blk');
+      el.removeAttribute('data-ci');
+      if (el.classList.contains('clip-on')) {
+        el.classList.remove('clip-on');
+        if (!el.getAttribute('class')) el.removeAttribute('class');
+      } else if (el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
+    });
+    try { root.normalize(); } catch (e) {}
+    clipPrune(root);
+    return root.innerHTML;
+  }
+
+  function clipConfirm() {
+    if (!clipActive) return;
+    if (!(clipSelChars + clipSelBlocks)) { toast('先从左往右滑选要保留的文字'); return; }
+    const ed = $('ed');
+    if (!ed) return;
+    const keptChars = clipSelChars, keptBlocks = clipSelBlocks;
+    const html = clipBuildResult(ed);
+    clipTeardown();
+    // 先把原文放回编辑器，确保撤销栈顶 = 摘抄前原文（防止栈顶还是 500ms 前的旧快照）
+    ed.innerHTML = clipOrigHtml;
+    takeSnapshot();
+    // 再写入精简结果（撤销一步回原文，重做回到摘抄结果）
+    ed.innerHTML = html;
+    try { wrapTables(ed); } catch (e) {}
+    normalizeEditorEmpty();
+    updatePlaceholder();
+    updateStats();
+    try { resolveDocImages(ed); } catch (e) {}
+    takeSnapshot();
+    saveCurrentDoc({ noDiscard: true });
+    edToolbarShow(true);
+    let t = '';
+    if (keptChars) t += keptChars + ' 字';
+    if (keptBlocks) t += (t ? ' · ' : '') + keptBlocks + ' 块';
+    toast('已摘抄，保留 ' + t + '（可撤销还原）');
+  }
 
   // ============================================================
   // 编辑器核心
@@ -9153,6 +9828,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
       exp.style.display = 'none';
     }
     const mt = $('mainToolbar'); if (mt) mt.classList.remove('expanded');
+    if (typeof updateToolArrows === 'function') requestAnimationFrame(updateToolArrows);
     lockKbForPanel(false);
     // 预览态经浮动 ⋯ 展开过面板 → 收起时回到「工具栏隐藏」的预览终态
     document.body.classList.remove('expand-open');
@@ -9180,6 +9856,11 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
       exp.style.display = 'block';
       target.style.display = 'block';
       const mt = $('mainToolbar'); if (mt) mt.classList.add('expanded');
+      if (typeof updateToolArrows === 'function') requestAnimationFrame(function() {
+        updateToolArrows();
+        // 展开后让当前激活的图标保持在按钮条可视区内（原先 flex:none 整条不滚，改回可滚后主动滚入视野）
+        try { const b = $('mainToolbar') && $('mainToolbar').querySelector('.tool-icon.active, .tool-icon.on'); if (b && b.scrollIntoView) b.scrollIntoView({ inline:'nearest', block:'nearest' }); } catch (e) {}
+      });
       // 预览态（工具栏收起）经浮动 ⋯ 进来：让工具栏/面板临时显形（expand-open 压过 ed-preview 收起规则）。
       // 内联收起样式由 edToolbarShow(true) 清掉，类规则兜底 —— 与 toolbarAutoHide 的双保险同套路。
       if (typeof edPreview !== 'undefined' && edPreview) {
@@ -11508,12 +12189,19 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
   }
 
   // 背景层：自定义背景（gw_bg）优先；磨砂主题无自定义背景时给一个默认渐变，让毛玻璃效果可见
-  /* 2026-10-03 换氛围：原来那组 #4facfe→#00f2fe 只有「蓝→青」两色，玻璃洗白后整页收敛成同一种淡青，
-     与 light 的灰白只有色温差 → 被反馈「同质化」。改成三色，与 frost 主色 indigo 同族，层次更丰富。
-     ⚠️ 起点（135deg = 左上角）必须是清亮的天蓝，不能放深靛紫：左上角正是 ☰ 菜单键的位置，
-     实测深紫 #6f74f7 起点让该区域压到 (108,120,247)，按钮图标深灰糊在浓紫里「很丑」。
-     紫色挪到中段，右下收青绿。 */
-  const DEFAULT_FROST_BG = 'linear-gradient(135deg,#82c7fb 0%,#7f8bf8 48%,#4ad3c8 100%)';
+  /* 2026-12-22 去紫：三色渐变的「天蓝 → 靛紫 → 青绿」中段 #7f8bf8 是蓝紫，加上主色 indigo 让整页发紫；
+     改为「冰蓝 → 天蓝 → 青绿」纯冷色（无紫），毛玻璃仍保留层次。
+     ⚠️ 起点（135deg = 左上角）必须是清亮的天蓝：左上角正是 ☰ 菜单键的位置，深色会把图标糊住。
+     2026-12-23 降饱和：原三色（#a6d9ff → #74b6ff → #5ee0d2）配毛玻璃的 saturate(180%) 后整屏发蓝发青，
+     便签模式整页玻璃盖上去像一块蓝塑料 → 改成更淡的空气感冰蓝/薄荷，留一点层次但不再抢戏。 */
+  const DEFAULT_FROST_BG = 'linear-gradient(135deg,#dcebff 0%,#c6dcff 40%,#c9ecff 70%,#d3f4ea 100%)';
+  // 背景预设（模块级：背景设置弹窗与侧边栏「背景」区共用）
+  // 2026-12-23 精简：6 → 3（只留浅色系、配深色字都好看的 3 个；原来 6 个在抽屉里占两行又杂）
+  const BG_PRESETS = [
+    { name:'晨雾', css:'linear-gradient(135deg,#a8edea 0%,#fed6e3 45%,#a1c4fd 100%)' },
+    { name:'晚霞', css:'linear-gradient(135deg,#ff9a9e 0%,#fecfef 50%,#fcb69f 100%)' },
+    { name:'青空', css:'linear-gradient(135deg,#48c6ef 0%,#6f86d6 100%)' }
+  ];
   // 壁纸亮度分档（2026-11-27）：算壁纸平均相对亮度，暗壁纸(<0.5)加 body.bg-dark-wall ——
   // 透明图标钮（☰/🔍/⋯/撤销/重做/主题）在暗壁纸上恢复白玻璃，亮壁纸保持透明图标钮。
   // 渐变取色标平均亮度；图片走 canvas 16×16 抽样（data: URL 不污染画布，取不到就按亮处理）。
@@ -11598,6 +12286,53 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
       }
     }
   }
+
+  // ============================================================
+  // 行内背景高亮文字对比守护（2026-12-23）
+  // 用取色器或粘贴带来的 <span style="background:#fff3bf"> 没有同时写文字色 →
+  // 深色主题下是「白字 + 浅黄底」几乎看不清（深底高亮在浅色主题同理）。
+  // 按 WCAG 对比度判断：不足 4.5:1 且元素没显式设过 color 时，打上 hl-fg-light / hl-fg-dark 类。
+  // 只改 class 不写内联 style；只在 #ed 内生效；<mark> 单独由 CSS 在深色主题下处理。
+  // ============================================================
+  function hlRgb(str) {
+    const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\s*\)/.exec(String(str || ''));
+    if (!m) return null;
+    return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
+  }
+  function hlLum(c) {
+    const f = function(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+  }
+  function fixInlineBgContrast() {
+    const ed = $('ed');
+    if (!ed) return;
+    const els = ed.querySelectorAll('[style]');
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      if (!el.style || !el.style.backgroundColor) continue;
+      el.classList.remove('hl-fg-light', 'hl-fg-dark');
+      if (el.style.color) continue;                  // 用户显式设过文字色 → 尊重原值
+      const bg = hlRgb(getComputedStyle(el).backgroundColor);
+      if (!bg || bg.a < 0.2) continue;
+      const fg = hlRgb(getComputedStyle(el).color);
+      const bgL = hlLum(bg), fgL = fg ? hlLum(fg) : 0.1;
+      const hi = Math.max(bgL, fgL) + 0.05, lo = Math.min(bgL, fgL) + 0.05;
+      if (hi / lo >= 4.5) continue;
+      el.classList.add(bgL > 0.3 ? 'hl-fg-light' : 'hl-fg-dark');
+    }
+  }
+  let hlContrastTimer = 0;
+  function scheduleHlContrast() {
+    clearTimeout(hlContrastTimer);
+    hlContrastTimer = setTimeout(fixInlineBgContrast, 120);
+  }
+  // 监听编辑区子树变化：载入文档 / 切换文档 / 撤销重做 / 粘贴 / 模板替换 都会触发
+  try {
+    const edHl = $('ed');
+    if (edHl && window.MutationObserver) {
+      new MutationObserver(scheduleHlContrast).observe(edHl, { childList: true, subtree: true });
+    }
+  } catch (e) {}
 
   // 磨砂效果参数（模糊强度 / 面板透明度）应用
   function applyFrost() {
@@ -11730,15 +12465,17 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
     });
   }
 
-  // 背景设置按钮：夜间模式禁用
+  // 背景设置入口（2026-12-23：从三点面板移到侧边栏「背景」区）：夜间模式禁用，顺带同步抽屉背景网格
   function updateBgBtnState() {
-    const btn = $('bgSetBtn');
-    if (!btn) return;
-    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    btn.disabled = dark;
-    btn.style.opacity = dark ? '0.4' : '';
-    btn.style.cursor = dark ? 'not-allowed' : '';
-    btn.title = dark ? '夜间模式不支持背景设置' : '背景设置';
+    const btn = $('nvBgMore');
+    if (btn) {
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      btn.disabled = dark;
+      btn.style.opacity = dark ? '0.45' : '';
+      btn.style.cursor = dark ? 'not-allowed' : '';
+      btn.title = dark ? '夜间模式不支持背景设置' : '更多背景设置：上传图片 / 纯色 / 主题色 / 磨砂效果';
+    }
+    if (typeof nvSyncBgGrid === 'function') nvSyncBgGrid();
   }
 
   // 磨砂专属控件：仅磨砂主题显示
@@ -11776,6 +12513,8 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
     updateBgBtnState();
     refreshFrostControls();
     syncStatusBar();
+    fixInlineBgContrast();                                    // 行内高亮底 + 文字对比随主题重算
+    setTimeout(fixInlineBgContrast, 280);                     // #ed 的 color 过渡(200ms)结束后再算一次，避免读到中间插值
     const themeLabel = theme === 'light' ? '浅色' : (theme === 'dark' ? '深色' : (theme === 'frost' ? '毛玻璃' : '护眼'));
     toast('已切换为「' + themeLabel + '」主题');
     updateThemeDdActive();
@@ -11988,6 +12727,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
     const ed = $('ed'); if (!ed) return;
     let sx = 0, sy = 0, row = null, decided = null, active = false, canSwipe = false;
     function begin(x, y, target) {
+      if (clipActive) { active = false; return; }
       const sel = window.getSelection && window.getSelection();
       if (sel && !sel.isCollapsed) { active = false; return; }
       // 关键：取「按下瞬间」的焦点状态。mousedown 会让编辑区聚焦，
@@ -12081,6 +12821,16 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
     });
   }
 
+  // 工具栏（底部导航栏）横向拖动 2026-12-22：
+  //   ① 鼠标/触摸统一由 JS 接管（touch-action:none）——按在按钮上也能拖，位移超阈值才进入拖动，松手吞掉那次 click；
+  //   ② 拖到最左/最右仍有带阻尼的位移（橡皮筋），松手用带回弹的曲线弹回；
+  //   ③ 触摸松手带惯性减速；按下/拖动时整条导航栏微微放大（.tb-pop），松手恢复。
+  function toolRubber(d) {
+    // d: 超出边界的拖动距离(px, 带符号)，返回阻尼后的视觉位移（同号，渐近 170px）
+    const a = Math.abs(d);
+    return (d < 0 ? -1 : 1) * (a * 170) / (170 + a);
+  }
+
   function setupToolScroll() {
     document.querySelectorAll('.tool-row').forEach(row => {
       const g = row.querySelector('.tool-group');
@@ -12090,26 +12840,168 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
       if (l) l.addEventListener('click', function() { g.scrollBy({ left: -120, behavior: 'smooth' }); });
       if (r) r.addEventListener('click', function() { g.scrollBy({ left: 120, behavior: 'smooth' }); });
       g.addEventListener('scroll', updateToolArrows);
-      // 支持鼠标按住拖动横向滚动（仅桌面鼠标；触摸交还浏览器原生滑动）
-      let down = false, startX = 0, startScroll = 0;
-      g.addEventListener('pointerdown', function(e) {
-        if (e.pointerType && e.pointerType !== 'mouse') return; // 触摸不拦截，交还原生滑动
-        if (e.target.closest('button,input,a,.dd-trigger,.tarrow')) return;
-        down = true;
-        startX = e.clientX;
-        startScroll = g.scrollLeft;
-        e.preventDefault();
-      });
-      window.addEventListener('pointermove', function(e) {
-        if (!down) return;
-        g.scrollLeft = startScroll - (e.clientX - startX);
-      });
-      window.addEventListener('pointerup', function() { down = false; });
+      bindToolDrag(row, g);
     });
     window.addEventListener('resize', updateToolArrows);
     updateToolArrows();
     // 字体（图标/中文）加载完成后布局可能变宽，重算一次避免“打开居中、点击才跳左对齐”
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateToolArrows);
+  }
+
+  function bindToolDrag(row, g) {
+    const tb = row.closest('#mainToolbar') || row.parentElement;
+    let drag = null;
+    let suppressClick = false;
+    let raf = 0;
+    let bounceTimer = 0;
+    const now = () => (window.performance && performance.now ? performance.now() : Date.now());
+    const maxScroll = () => Math.max(0, g.scrollWidth - g.clientWidth);
+
+    function popOn() {
+      if (!tb || tb.classList.contains('expanded')) return;   // 展开成整块面板时不放大，避免顶出屏幕
+      tb.classList.add('tb-pop');
+    }
+    function popOff() { if (tb) tb.classList.remove('tb-pop'); }
+    function stopInertia() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+    function resetPull() {
+      if (bounceTimer) { clearTimeout(bounceTimer); bounceTimer = 0; }
+      g.style.transition = '';
+      g.style.transform = '';
+    }
+    function setPull(over) {
+      if (!over) { if (g.style.transform) g.style.transform = ''; return; }
+      g.style.transform = 'translateX(' + toolRubber(over).toFixed(2) + 'px)';
+    }
+    function bounceBack() {
+      if (!g.style.transform) return;
+      // 带回弹（过冲后落定）的弹性曲线把位移弹回 0
+      g.style.transition = 'transform .48s cubic-bezier(.22,1.6,.46,1)';
+      g.style.transform = 'translateX(0px)';
+      bounceTimer = setTimeout(function() {
+        bounceTimer = 0;
+        g.style.transition = '';
+        g.style.transform = '';
+      }, 540);
+    }
+    function startInertia(v) {
+      stopInertia();
+      let last = now();
+      const step = function(t) {
+        const dt = Math.min(48, Math.max(0, t - last));
+        last = t;
+        v *= Math.pow(0.9925, dt);        // 摩擦减速
+        const max = maxScroll();
+        let pos = g.scrollLeft + v * dt;
+        if (pos <= 0) { pos = 0; v = 0; }
+        else if (pos >= max) { pos = max; v = 0; }
+        g.scrollLeft = pos;
+        if (Math.abs(v) < 0.02) { raf = 0; return; }
+        raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }
+
+    function onMove(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (!drag.active) {
+        if (Math.abs(dx) < 5) {
+          // 触摸的竖向手势（想上下滑页面/面板）→ 放弃本次横拖
+          if (drag.type !== 'mouse' && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) endDrag(true);
+          return;
+        }
+        if (drag.type !== 'mouse' && Math.abs(dy) > Math.abs(dx) + 4) { endDrag(true); return; }
+        drag.active = true;
+        drag.start = g.scrollLeft;
+        drag.vel = 0;
+        drag.lastX = e.clientX;
+        drag.lastT = now();
+        resetPull();
+        g.classList.add('dragging');
+        document.body.classList.add('tb-dragging');
+      }
+      const max = maxScroll();
+      if (max <= 0) return;
+      const want = drag.start - dx;
+      let over = 0;
+      if (want < 0) { g.scrollLeft = 0; over = -want; }
+      else if (want > max) { g.scrollLeft = max; over = max - want; }
+      else { g.scrollLeft = want; }
+      drag.over = over;
+      setPull(over);
+      const t = now();
+      const dt = t - drag.lastT;
+      if (dt >= 8) {
+        const inst = (e.clientX - drag.lastX) / dt;   // 手指速度 px/ms（向右为正）
+        drag.vel = drag.vel * 0.6 + inst * 0.4;
+        drag.lastX = e.clientX;
+        drag.lastT = t;
+      }
+    }
+
+    function endDrag(cancelled) {
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      window.removeEventListener('pointermove', onMove, true);
+      window.removeEventListener('pointerup', onUp, true);
+      window.removeEventListener('pointercancel', onCancel, true);
+      popOff();
+      document.body.classList.remove('tb-dragging');
+      g.classList.remove('dragging');
+      if (!d.active) return;                       // 只是点击，没进入拖动
+      if (cancelled || d.over) {
+        bounceBack();                              // 被橡皮筋拉过边界 → 松手弹回
+      } else if (d.type !== 'mouse' && Math.abs(d.vel) > 0.12 && now() - d.lastT < 120) {
+        const max = maxScroll();
+        const sv = -d.vel * 1.15;                  // 手指向右滑 → scrollLeft 减少
+        if (!((g.scrollLeft <= 0 && sv < 0) || (g.scrollLeft >= max && sv > 0))) startInertia(sv);
+      }
+      // 拖动后紧跟的那次 click 必须吞掉，避免松手误触按钮 / 展开面板
+      suppressClick = true;
+      setTimeout(function() { suppressClick = false; }, 80);
+    }
+    function onUp(e) { if (drag && e.pointerId === drag.id) endDrag(false); }
+    function onCancel(e) { if (drag && e.pointerId === drag.id) endDrag(true); }
+
+    // 窗口失焦（拖到窗口外松手等）兜底：清掉按压/拖动状态，避免放大卡住或拖动挂起
+    window.addEventListener('blur', function() {
+      if (drag) endDrag(true);
+      popOff();
+    });
+
+    // 按下整条导航栏 → 放大反馈；松手恢复（任何位置松手都恢复）
+    row.addEventListener('pointerdown', function(e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      popOn();
+    }, true);
+    window.addEventListener('pointerup', popOff, true);
+    window.addEventListener('pointercancel', popOff, true);
+
+    // 监听挂在 row 上（含两侧箭头）：从箭头处起手横划也能拖；箭头未拖动时的点击照常触发 scrollBy
+    row.addEventListener('pointerdown', function(e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target && e.target.closest && e.target.closest('input,textarea')) return;
+      stopInertia();
+      resetPull();
+      suppressClick = false;
+      drag = {
+        id: e.pointerId, type: e.pointerType || 'mouse',
+        sx: e.clientX, sy: e.clientY, start: g.scrollLeft,
+        lastX: e.clientX, lastT: now(), vel: 0, active: false, over: 0
+      };
+      window.addEventListener('pointermove', onMove, true);
+      window.addEventListener('pointerup', onUp, true);
+      window.addEventListener('pointercancel', onCancel, true);
+    }, true);
+
+    // 拖动之后紧跟的 click 吞掉（capture 阶段截住，按钮/箭头面板都不会被误触）
+    row.addEventListener('click', function(e) {
+      if (!suppressClick) return;
+      suppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
   }
 
   // ============================================================
@@ -12170,14 +13062,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
     });
 
     // 背景设置（自定义页面背景，日/夜/磨砂通用，电脑端与移动端通用）
-    const BG_PRESETS = [
-      { name:'晨雾', css:'linear-gradient(135deg,#a8edea 0%,#fed6e3 45%,#a1c4fd 100%)' },
-      { name:'晚霞', css:'linear-gradient(135deg,#ff9a9e 0%,#fecfef 50%,#fcb69f 100%)' },
-      { name:'青空', css:'linear-gradient(135deg,#48c6ef 0%,#6f86d6 100%)' },
-      { name:'森林', css:'linear-gradient(135deg,#0ba360 0%,#3cba92 100%)' },
-      { name:'暮光', css:'linear-gradient(135deg,#2b5876 0%,#4e4376 100%)' },
-      { name:'暖阳', css:'linear-gradient(135deg,#f6d365 0%,#fda085 100%)' }
-    ];
+    /* BG_PRESETS 已提升到模块顶层（抽屉背景区共用） */
     function applyBgValue(css) {
       try {
         if (css) localStorage.setItem('gw_bg', css);
@@ -12188,6 +13073,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
       applyBackground();
       updateBgPreview();
       renderBgPresets();
+      if (typeof nvSyncBgGrid === 'function') nvSyncBgGrid();   // 侧边栏背景区选中态跟着变
     }
     function updateBgPreview() {
       const prev = $('bgPreview');
@@ -12246,8 +13132,29 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
       const modal = $('bgModal');
       if (modal) modal.classList.remove('on');
     }
-    const bgSetBtn = $('bgSetBtn');
-    if (bgSetBtn) bgSetBtn.addEventListener('click', function() { hideExpand(); openBgModal(); });
+    // 侧边栏「背景」区（2026-12-23）：缩略图直接应用；「更多背景设置」打开弹窗
+    // ⚠️ 抽屉 z-index(260) 高于管理器/弹窗(200) → 先收抽屉再开，否则弹窗被压在抽屉下面
+    const nvBgMoreBtn = $('nvBgMore');
+    if (nvBgMoreBtn) nvBgMoreBtn.addEventListener('click', function() {
+      if (document.documentElement.getAttribute('data-theme') === 'dark') return;
+      nvDrawerToggle(false);
+      openBgModal();
+    });
+    const nvBgGridEl = $('nvBgGrid');
+    if (nvBgGridEl) nvBgGridEl.addEventListener('click', function(e) {
+      const t = e.target.closest ? e.target.closest('[data-nvbg]') : null;
+      if (!t) return;
+      const k = t.getAttribute('data-nvbg');
+      if (k === 'default') applyBgValue('');
+      else if (k === 'custom') {
+        const saved = localStorage.getItem('gw_bg_custom') || '';
+        if (saved) applyBgValue(customBgCss(saved));
+        else { const f = $('bgFile'); if (f) f.click(); }
+      } else {
+        const p = BG_PRESETS[+k];
+        if (p) applyBgValue(p.css);
+      }
+    });
     // 视图模式总开关在顶栏那枚胶囊（#viewPill，由 nvInit 绑定），此处不再保留面板入口
     const closeBgBtn = document.querySelector('#bgModal .close-bg');
     if (closeBgBtn) closeBgBtn.addEventListener('click', closeBgModal);
@@ -12349,8 +13256,9 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
       }
     });
     syncBgColorPicker();
+    // 2026-12-23：「重置」理解为回到主题默认背景（原来回的是晨雾预设，跟按钮语义不符）
     const bgResetBtn = $('bgResetBtn');
-    if (bgResetBtn) bgResetBtn.addEventListener('click', function() { applyBgValue(BG_PRESETS[0].css); });
+    if (bgResetBtn) bgResetBtn.addEventListener('click', function() { applyBgValue(''); });
     const frostBlur = $('frostBlur');
     if (frostBlur) frostBlur.addEventListener('input', function() {
       const v = parseInt(this.value, 10);
@@ -12913,6 +13821,11 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
 
     const pasteBtn = $('pasteBtn');
     if (pasteBtn) pasteBtn.addEventListener('click', function() { pasteClip(); });
+
+    // 摘抄模式入口（工具栏「摘抄」按钮 + 底栏按钮）
+    const clipBtn = $('clipBtn');
+    if (clipBtn) clipBtn.addEventListener('click', clipEnter);
+    clipBindBar();
 
     // 粘贴设置开关
     const pdToggle = $('pasteDirectToggle');
@@ -13918,6 +14831,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
     // 顶栏的功能按钮（撤销/重做/主题/胶囊/抽屉/返回/搜索/⋯）也在白名单里：
     // 否则「编辑中点撤销」会先退出编辑、撤销完停在预览态（用户预期是继续编辑）。
     document.addEventListener('mousedown', function(e) {
+      if (clipActive) return;  // 摘抄模式：点外部不退出，只认底栏按钮 / Esc
       if (edPreview) return;   // 已是预览态，无需退出
       if (!edHasVisibleEditor()) return;  // 便签列表态没有编辑器
       const t = e.target;
@@ -14328,6 +15242,13 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
 
     // 全局快捷键
     document.addEventListener('keydown', function(e) {
+      if (clipActive) {
+        // 摘抄模式：Esc 取消、Ctrl/Cmd+Z 撤回上一划、Enter 确定（焦点在底栏按钮上时交给按钮自己）
+        if (e.key === 'Escape') { e.preventDefault(); clipCancel(); }
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); clipUndo(); }
+        else if (e.key === 'Enter' && !(e.target && e.target.closest && e.target.closest('#clipBar'))) { e.preventDefault(); clipConfirm(); }
+        return;
+      }
       if (e.key === 'Escape') {
         if (document.body.classList.contains('reading')) {
           e.preventDefault();
@@ -14440,6 +15361,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
     applyFrost();
     applyAccent();
     updateBgBtnState();
+    fixInlineBgContrast();
     syncStatusBar();
 
     loadTemplateUsage();
@@ -14510,7 +15432,7 @@ body.bg-custom.bg-dark-wall .theme-btn:active {
 
     // 视口尺寸变化（桌面↔移动、旋转等）会改变 #ed padding，同步占位提示偏移
     // （步骤徽标文案分桌面/手机两档，旋转后也要跟着换，否则会留着上一档的宽度）
-    window.addEventListener('resize', function() { updatePlaceholder(); syncVtabsBounds(); nvMarkScrollable(); updateUndoStackInfo(); });
+    window.addEventListener('resize', function() { updatePlaceholder(); syncVtabsBounds(); nvMarkScrollable(); updateUndoStackInfo(); setTimeout(updatePlaceholder, 260); });
 
     if (isMobile) {
       const btn = $('mobileFormatBtn');
